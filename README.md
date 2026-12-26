@@ -6,15 +6,15 @@
 
 ## 选择哪个 APK
 
-三个文件都在 [`dist/`](dist/)，是同一份代码的 debug 构建，区别只在包含哪些 CPU 架构的原生库。多数近年手机选 **arm64-v8a** 即可。
+三个文件都发布在 [GitHub Releases v0.1.0](https://github.com/ltong321/WakeRoutine/releases/tag/v0.1.0)，是同一份代码的 debug 构建，区别只在包含哪些 CPU 架构的原生库。多数近年手机选 **arm64-v8a** 即可。
 
 | 文件 | 适用设备 | 大小（字节） |
 | --- | --- | ---: |
-| [`WakeRoutine-v0.1.0-arm64-v8a-debug.apk`](dist/WakeRoutine-v0.1.0-arm64-v8a-debug.apk) | 64 位 ARM 手机，首选 | 49,922,707 |
-| [`WakeRoutine-v0.1.0-armeabi-v7a-debug.apk`](dist/WakeRoutine-v0.1.0-armeabi-v7a-debug.apk) | 仅支持 32 位 ARM 的旧手机 | 38,674,639 |
-| [`WakeRoutine-v0.1.0-universal-debug.apk`](dist/WakeRoutine-v0.1.0-universal-debug.apk) | 同时含 ARM 与 x86 四种 ABI，备用 | 160,795,681 |
+| [`WakeRoutine-v0.1.0-arm64-v8a-debug.apk`](https://github.com/ltong321/WakeRoutine/releases/download/v0.1.0/WakeRoutine-v0.1.0-arm64-v8a-debug.apk) | 64 位 ARM 手机，首选 | 49,922,707 |
+| [`WakeRoutine-v0.1.0-armeabi-v7a-debug.apk`](https://github.com/ltong321/WakeRoutine/releases/download/v0.1.0/WakeRoutine-v0.1.0-armeabi-v7a-debug.apk) | 仅支持 32 位 ARM 的旧手机 | 38,674,639 |
+| [`WakeRoutine-v0.1.0-universal-debug.apk`](https://github.com/ltong321/WakeRoutine/releases/download/v0.1.0/WakeRoutine-v0.1.0-universal-debug.apk) | 同时含 ARM 与 x86 四种 ABI，备用 | 160,795,681 |
 
-校验值在 [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt)。可在 PowerShell 中用 `Get-FileHash <apk> -Algorithm SHA256` 对照。三个 APK 使用 Android Debug 证书签名（包名为 `com.wakeroutine.app.debug`），只适合侧载试用，不是可上架的正式签名包。
+校验值在 [`SHA256SUMS.txt`](https://github.com/ltong321/WakeRoutine/releases/download/v0.1.0/SHA256SUMS.txt)。可在 PowerShell 中用 `Get-FileHash <apk> -Algorithm SHA256` 对照。三个 APK 使用 Android Debug 证书签名（包名为 `com.wakeroutine.app.debug`），只适合侧载试用，不是可上架的正式签名包。
 
 ## 手机使用
 
@@ -107,7 +107,7 @@ python tools/verify_keyword.py `
 ## 目录
 
 - [`android/`](android/)：完整可构建的 Android 工程（Kotlin + XML Views + Material 3）。
-- [`dist/`](dist/)：三个已签名 debug APK 与 `SHA256SUMS.txt`。
+- [GitHub Releases v0.1.0](https://github.com/ltong321/WakeRoutine/releases/tag/v0.1.0)：三个已签名 debug APK 与 `SHA256SUMS.txt`。
 - [`docs/design-v0.2.md`](docs/design-v0.2.md)：本次实现的视觉、状态机和架构设计。
 - [`docs/verification.md`](docs/verification.md)：验证结果、剩余 lint 告警和未验证事项。
 - [`docs/evidence/`](docs/evidence/)：构建/lint 日志、APK 检查输出、桌面模型检查结果。
