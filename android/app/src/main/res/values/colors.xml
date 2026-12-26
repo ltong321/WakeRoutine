@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="paper_50">#F2F3ED</color>
+    <color name="paper_100">#E8ECE2</color>
+    <color name="surface_50">#FBFCF7</color>
+    <color name="ink_900">#12231E</color>
+    <color name="ink_700">#2F463D</color>
+    <color name="ink_600">#40544C</color>
+    <color name="ink_500">#5A6E65</color>
+    <color name="mist_200">#D7DED5</color>
+    <color name="mist_300">#A7BDB3</color>
+    <color name="pine_950">#071E19</color>
+    <color name="pine_900">#0B2A23</color>
+    <color name="pine_800">#123C32</color>
+    <color name="pine_200">#B9CCC2</color>
+    <color name="lime_400">#D0F28A</color>
+    <color name="clay_400">#E56B46</color>
+    <color name="clay_700">#9C3E24</color>
+    <color name="off_white">#F7FAF1</color>
+</resources>

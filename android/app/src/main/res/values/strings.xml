@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WakeRoutine</string>
+
+    <string name="hero_eyebrow">WAKE ROUTINE</string>
+    <string name="hero_badge">OFFLINE / 本地</string>
+    <string name="hero_title">说一句，\n打开它。</string>
+    <string name="hero_intro">把一句「豆包豆包」，变成一个即刻抵达的入口。声音不离开这台设备。</string>
+
+    <string name="status_idle">待机</string>
+    <string name="status_starting">正在启动</string>
+    <string name="status_listening">正在监听</string>
+    <string name="status_executing">已唤醒</string>
+    <string name="status_error">注意</string>
+
+    <string name="phase_idle_title">静候第一声</string>
+    <string name="phase_starting_title">载入离线引擎…</string>
+    <string name="phase_listening_title">正在听你说</string>
+    <string name="phase_executing_title">听见了，正在打开</string>
+    <string name="phase_error_title">需要你处理一下</string>
+    <string name="initial_message">选择目标应用，准备好后开始监听。</string>
+    <string name="hero_engine_tag">KWS / 16 kHz</string>
+    <string name="event_none">等待第一条事件</string>
+    <string name="dial_state_description">豆包豆包词盘，%1$s</string>
+
+    <string name="section_target">01  唤醒之后</string>
+    <string name="target_eyebrow">TARGET APP / 目标应用</string>
+    <string name="target_empty_title">还没有选择应用</string>
+    <string name="target_empty_subtitle">选一个想让「豆包豆包」打开的 App</string>
+    <string name="target_missing_subtitle">目标已卸载或不可用，请重新选择</string>
+    <string name="target_selected_subtitle">唤醒后，直接打开这个应用</string>
+    <string name="preferred_app_label">豆包</string>
+
+    <string name="section_setup">02  开始之前</string>
+    <string name="permission_mic_title">麦克风</string>
+    <string name="permission_mic_detail">只识别「豆包豆包」，音频只在内存中处理。</string>
+    <string name="permission_notification_title">通知</string>
+    <string name="permission_notification_detail">持续显示监听状态，也可以随时一键停止。</string>
+    <string name="permission_overlay_title">显示在其他应用上层</string>
+    <string name="permission_overlay_detail">用于从后台打开目标 App；未开启时改为发送提醒通知。</string>
+    <string name="permission_granted">已允许</string>
+    <string name="permission_action_allow">去允许</string>
+    <string name="permission_action_enable">去开启</string>
+
+    <string name="action_start">开始监听</string>
+    <string name="action_retry">重新开始</string>
+    <string name="action_stop">停止监听</string>
+    <string name="privacy_line">无网络权限  ·  不保存录音  ·  只在本机识别</string>
+    <string name="version_line_format">v%1$s  /  OFFLINE PROTOTYPE</string>
+
+    <string name="app_picker_title">选择唤醒后打开的应用</string>
+    <string name="app_picker_empty">没有可启动的应用</string>
+    <string name="dialog_cancel">取消</string>
+
+    <string name="snackbar_select_app">先选择一个要打开的应用</string>
+    <string name="snackbar_target_unavailable">目标应用已不可用，请重新选择。</string>
+    <string name="snackbar_start_failed">无法启动监听：%1$s</string>
+    <string name="snackbar_stop_failed">无法停止监听：%1$s</string>
+    <string name="snackbar_stop_before_change">请先停止监听，再更换目标应用。</string>
+
+    <string name="permission_dialog_mic_title">需要麦克风权限</string>
+    <string name="permission_dialog_mic_message">请在上层应用设置中允许「麦克风」，否则无法识别唤醒词。</string>
+    <string name="permission_dialog_notification_title">需要通知权限</string>
+    <string name="permission_dialog_notification_message">请在上层应用设置中允许通知，以便持续显示监听状态并随时停止。</string>
+    <string name="permission_dialog_open_settings">打开应用设置</string>
+
+    <string name="dialog_overlay_title">尚未开启悬浮窗权限</string>
+    <string name="dialog_overlay_message">「显示在其他应用上层」可让 WakeRoutine 在后台直接打开目标应用。\n\n未开启时仍可监听，但每次唤醒会改为发送一条高优先级通知，点通知即可打开目标应用。</string>
+    <string name="dialog_overlay_continue">仍然开始</string>
+    <string name="dialog_overlay_open_settings">去开启</string>
+
+    <string name="runtime_starting">正在载入离线模型…</string>
+    <string name="runtime_preparing_event">准备唤醒引擎</string>
+    <string name="runtime_listening">说「豆包豆包」，唤醒后打开 %1$s。</string>
+    <string name="runtime_engine_ready_event">离线引擎就绪</string>
+    <string name="runtime_executing">听到关键词，正在打开「%1$s」。</string>
+    <string name="runtime_hit_event">命中「豆包豆包」</string>
+    <string name="runtime_fallback">未获悬浮窗权限，已发送一条提醒通知。</string>
+    <string name="runtime_fallback_event">已发送提醒通知</string>
+    <string name="runtime_fallback_launch">启动目标应用失败，已发送提醒通知。</string>
+    <string name="runtime_cooldown">冷却结束，再次监听中。</string>
+    <string name="runtime_cooldown_event">冷却结束 · 继续监听</string>
+    <string name="runtime_stopped">监听已停止。随时可以再次开始。</string>
+    <string name="runtime_stopped_event">已停止监听</string>
+    <string name="runtime_error_start">监听启动失败：%1$s</string>
+    <string name="runtime_error_model">离线唤醒模型加载失败，请重新安装应用后再试。</string>
+    <string name="runtime_error_audio">麦克风无法启动或读取失败，请检查占用后重新开始。</string>
+    <string name="runtime_error_target_missing">目标应用已不可用，请重新选择并开始监听。</string>
+    <string name="runtime_error_interrupted_event">监听中断</string>
+
+    <string name="event_with_time">%1$s · %2$s</string>
+    <string name="time_pattern">HH:mm:ss</string>
+    <string name="notification_channel_listening">持续监听</string>
+    <string name="notification_channel_listening_description">显示离线唤醒服务的运行状态和停止按钮。</string>
+    <string name="notification_channel_alerts">唤醒提醒</string>
+    <string name="notification_channel_alerts_description">悬浮窗不可用或启动失败时，提示点击打开目标应用。</string>
+    <string name="notification_title_starting">正在准备离线监听</string>
+    <string name="notification_text_starting">载入唤醒模型…</string>
+    <string name="notification_title_listening">正在监听「豆包豆包」</string>
+    <string name="notification_title_executing">正在处理唤醒</string>
+    <string name="notification_text_listening">离线 · 目标：%1$s</string>
+    <string name="notification_text_executing">已听到关键词，正在打开 %1$s</string>
+    <string name="notification_stop">停止监听</string>
+    <string name="notification_alert_title">已听到「豆包豆包」</string>
+    <string name="notification_alert_text">点此打开 %1$s</string>
+    <string name="notification_alert_retry_title">目标应用已不可用</string>
+    <string name="notification_alert_retry_text">点此回到 WakeRoutine 重新选择</string>
+</resources>

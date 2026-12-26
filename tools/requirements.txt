@@ -1,0 +1,5 @@
+# Versions used for the desktop keyword generation and model check on Windows.
+sherpa-onnx==2.0.4
+numpy==2.5.5
+pypinyin==0.56.0
+sentencepiece==0.2.3

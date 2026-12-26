@@ -1,0 +1,24 @@
+# 本地工具链、模型缓存和下载临时文件（不纳入版本控制）
+.tools/
+.probe/
+
+# 发布用 APK 作为 GitHub Release 附件，不直接提交（universal 超过 100 MB）
+dist/
+
+# Android / Gradle
+android/.gradle/
+android/local.properties
+android/debug.keystore
+android/**/build/
+*.iml
+.idea/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
