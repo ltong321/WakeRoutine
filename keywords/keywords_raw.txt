@@ -1,1 +1,5 @@
 豆包豆包 :1.0 #0.25 @doubao_doubao
+小爱同学 :1.0 #0.25 @xiaoai_tongxue
+小艺小艺 :1.0 #0.25 @xiaoyi_xiaoyi
+小度小度 :1.0 #0.25 @xiaodu_xiaodu
+小布小布 :1.0 #0.25 @xiaobu_xiaobu

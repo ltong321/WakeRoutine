@@ -1,40 +1,43 @@
 # WakeRoutine
 
-一个离线、只在本机运行的 Android 唤醒词原型：说一句「豆包豆包」，打开你事先选好的应用。
+一个离线、只在本机运行的 Android 唤醒词原型：从内置短语中选一句，说出口令，打开你事先选好的应用。
 
 > 这是独立的个人原型，**不是**豆包或字节跳动的官方应用，也不包含聊天、账号或云服务。识别在本机完成，应用没有 `INTERNET` 权限，不保存录音。
 
+内置 5 个可选唤醒词：**豆包豆包**（默认）、**小爱同学**、**小艺小艺**、**小度小度**、**小布小布**。它们只是本模型使用的短语文本，不代表与这些品牌有合作或官方关联，识别效果也不能等同于对应品牌的官方设备。
+
 ## 选择哪个 APK
 
-三个文件都发布在 [GitHub Releases v0.1.0](https://github.com/ltong321/WakeRoutine/releases/tag/v0.1.0)，是同一份代码的 debug 构建，区别只在包含哪些 CPU 架构的原生库。多数近年手机选 **arm64-v8a** 即可。
+三个文件都发布在 [GitHub Releases v0.2.0](https://github.com/ltong321/WakeRoutine/releases/tag/v0.2.0)，是同一份代码的 debug 构建，区别只在包含哪些 CPU 架构的原生库。多数近年手机选 **arm64-v8a** 即可。
 
 | 文件 | 适用设备 | 大小（字节） |
 | --- | --- | ---: |
-| [`WakeRoutine-v0.1.0-arm64-v8a-debug.apk`](https://github.com/ltong321/WakeRoutine/releases/download/v0.1.0/WakeRoutine-v0.1.0-arm64-v8a-debug.apk) | 64 位 ARM 手机，首选 | 49,922,707 |
-| [`WakeRoutine-v0.1.0-armeabi-v7a-debug.apk`](https://github.com/ltong321/WakeRoutine/releases/download/v0.1.0/WakeRoutine-v0.1.0-armeabi-v7a-debug.apk) | 仅支持 32 位 ARM 的旧手机 | 38,674,639 |
-| [`WakeRoutine-v0.1.0-universal-debug.apk`](https://github.com/ltong321/WakeRoutine/releases/download/v0.1.0/WakeRoutine-v0.1.0-universal-debug.apk) | 同时含 ARM 与 x86 四种 ABI，备用 | 160,795,681 |
+| [`WakeRoutine-v0.2.0-arm64-v8a-debug.apk`](https://github.com/ltong321/WakeRoutine/releases/download/v0.2.0/WakeRoutine-v0.2.0-arm64-v8a-debug.apk) | 64 位 ARM 手机，首选 | 48,855,414 |
+| [`WakeRoutine-v0.2.0-armeabi-v7a-debug.apk`](https://github.com/ltong321/WakeRoutine/releases/download/v0.2.0/WakeRoutine-v0.2.0-armeabi-v7a-debug.apk) | 仅支持 32 位 ARM 的旧手机 | 37,607,346 |
+| [`WakeRoutine-v0.2.0-universal-debug.apk`](https://github.com/ltong321/WakeRoutine/releases/download/v0.2.0/WakeRoutine-v0.2.0-universal-debug.apk) | 同时含 ARM 与 x86 四种 ABI，备用 | 159,728,388 |
 
-校验值在 [`SHA256SUMS.txt`](https://github.com/ltong321/WakeRoutine/releases/download/v0.1.0/SHA256SUMS.txt)。可在 PowerShell 中用 `Get-FileHash <apk> -Algorithm SHA256` 对照。三个 APK 使用 Android Debug 证书签名（包名为 `com.wakeroutine.app.debug`），只适合侧载试用，不是可上架的正式签名包。
+校验值在 [`SHA256SUMS.txt`](https://github.com/ltong321/WakeRoutine/releases/download/v0.2.0/SHA256SUMS.txt)。可在 PowerShell 中用 `Get-FileHash <apk> -Algorithm SHA256` 对照。三个 APK 使用 Android Debug 证书签名（包名为 `com.wakeroutine.app.debug`），只适合侧载试用，不是可上架的正式签名包。
 
 ## 手机使用
 
 系统要求：Android 8.0（API 26）或更新；本项目按 `targetSdk 34`、`compileSdk 35` 构建。
 
 1. 把 APK 传到手机并安装。系统可能要求允许“安装未知应用”或暂时关闭 Play Protect 的安装拦截。
-2. 打开 **WakeRoutine**，点目标应用卡片，选择唤醒后要打开的 App；列表会优先显示名为“豆包”的应用，也可以在列表中选择其他可启动应用。
-3. 按页面提示开启权限：
+2. 在 **01 唤醒词** 卡片里点选一个短语。默认是「豆包豆包」，也可以切到「小爱同学」「小艺小艺」「小度小度」或「小布小布」；本版本只识别当前选中的这一句。监听中不能更换唤醒词，要先停止监听。
+3. 在 **02 唤醒之后** 点目标应用卡片，选择唤醒后要打开的 App；列表会优先显示名为“豆包”的应用，也可以在列表中选择其他可启动应用。监听中同样不能更换目标。
+4. 按页面提示开启权限：
    - **麦克风**：必需，用于本机监听唤醒词。
    - **通知**：必需，用于展示常驻监听状态、停止按钮和唤醒失败时的提醒。Android 13 及以上还要在系统弹窗中允许通知，并保持系统的 WakeRoutine 通知总开关开启。
    - **显示在其他应用上层**：可选。开启后，命中唤醒词时可直接在后台启动目标 App。不开也能开始监听，但每次命中只会发一条高优先级通知，点通知后打开目标 App。
-4. 点击 **开始监听**。加载模型时状态为“正在启动”，就绪后变为“正在监听”，通知栏会有常驻通知。对着手机说 **「豆包豆包」**。
-5. 命中且在可启动条件下，WakeRoutine 会打开之前选好的目标应用，并进入约 3 秒冷却；冷却期间丢弃音频、不再次触发。之后自动恢复监听。目标应用被卸载、禁用或启动失败时，会发提醒通知；界面会进入“注意”状态并停止监听。
-6. 随时可在界面点 **停止监听**，也可点常驻通知上的“停止监听”。**监听中不能更换目标**，请先停止再选。进程退出后不会自动恢复监听，也没有开机自启。
+5. 点击 **开始监听**。加载模型时状态为“正在启动”，就绪后变为“正在监听”，通知栏会有常驻通知。对着手机说当前选中的唤醒词（例如 **「豆包豆包」**）。
+6. 命中且在可启动条件下，WakeRoutine 会打开之前选好的目标应用，并进入约 3 秒冷却；冷却期间丢弃音频、不再次触发。之后自动恢复监听。目标应用被卸载、禁用或启动失败时，会发提醒通知；界面会进入“注意”状态并停止监听。
+7. 随时可在界面点 **停止监听**，也可点常驻通知上的“停止监听”。**监听中不能更换唤醒词或目标**，请先停止再选。进程退出后不会自动恢复监听，也没有开机自启。
 
 建议先在**解锁、亮屏**且其他应用在前台时测试。锁屏、息屏、各厂商省电/后台限制、麦克风占用，以及目标 App 自身的行为均可能影响结果；本版本尚未在真机上验证（详见 [验证记录](docs/verification.md)）。
 
 ### 如果命中了却没有直接打开
 
-- 先检查“显示在其他应用上层”是否已开启。没有它时，请打开通知栏里“已听到「豆包豆包」”的提醒，点通知打开目标。
+- 先检查“显示在其他应用上层”是否已开启。没有它时，请打开通知栏里“已听到唤醒词”的提醒，点通知打开目标。
 - 目标 App 升级后若入口名变化，回 WakeRoutine 重新选择目标。
 - 部分系统禁止后台启动 Activity 或限制前台麦克风服务；请检查系统的电池/后台管理，并确认 WakeRoutine 的通知和麦克风权限没有被收回。
 - 如果安装时提示签名冲突，先卸载旧版再装；不同 debug 签名或应用版本间不可直接覆盖升级。
@@ -51,7 +54,7 @@
 | `WAKE_LOCK` | 尽量保持 CPU 运行，降低息屏时被挂起的可能 |
 | `SYSTEM_ALERT_WINDOW` | 可选的悬浮窗/后台启动能力；只用于启动用户选择的目标 Activity |
 
-APK **没有** `INTERNET` 权限，也没有 `QUERY_ALL_PACKAGES`；只查询带 Launcher 入口的应用。音频只在内存中处理，不写文件、不上传；`SharedPreferences` 只保存所选目标的包名、显示名和组件名。应用设置 `allowBackup=false`。许可声明随包放在 `assets/licenses/`。
+APK **没有** `INTERNET` 权限，也没有 `QUERY_ALL_PACKAGES`；只查询带 Launcher 入口的应用。音频只在内存中处理，不写文件、不上传；`SharedPreferences` 只保存所选目标的包名、显示名、组件名和所选唤醒词的 id。应用设置 `allowBackup=false`。许可声明随包放在 `assets/licenses/`。
 
 ## 从源码重建
 
@@ -74,8 +77,8 @@ cd android
 
 ### 关键词与模型
 
-- 原始短语在 [`keywords/keywords_raw.txt`](keywords/keywords_raw.txt)：`豆包豆包 :1.0 #0.25 @doubao_doubao`。
-- 编码后的实际资源在 [`android/app/src/main/assets/kws/keywords.txt`](android/app/src/main/assets/kws/keywords.txt)：`d òu b āo d òu b āo :1.0 #0.25 @doubao_doubao`。
+- 原始短语在 [`keywords/keywords_raw.txt`](keywords/keywords_raw.txt)：每行一个短语、权重/阈值和唯一别名，当前共 5 行。
+- `tools/generate_keywords.py` 会为每个别名生成独立资源：`doubao_doubao` → [`assets/kws/keywords.txt`](android/app/src/main/assets/kws/keywords.txt)，其余 → `assets/kws/keywords_<alias>.txt`（例如 `keywords_xiaoai_tongxue.txt`）。Android 端一次只把选中的那个文件交给模型，见 [`WakeWords.kt`](android/app/src/main/java/com/wakeroutine/app/WakeWords.kt)。
 - 模型为 `sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20` 的 int8 encoder / joiner 与 fp32 decoder；模型文件、tokens、许可文本都随工程提供。
 - 更换唤醒词时，需要完整的官方模型目录（其中 `en.phone` 只在生成关键词时需要，不打包进 APK）：
 
@@ -85,7 +88,7 @@ python tools/generate_keywords.py --model-dir <官方模型目录>
 cd android; .\gradlew.bat assembleDebug
 ```
 
-`tools/generate_keywords.py` 默认从 `.tools/model/sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20` 读取模型，仅在本地开发时有该缓存。模型下载地址和许可链接见 [`app.md`](app.md)。
+`tools/generate_keywords.py` 默认从 `.tools/model/sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20` 读取模型，仅在本地开发时有该缓存。模型下载地址和许可链接见 [`app.md`](app.md)。如果要修改内置词条，请同步维护 `WakeWords.kt` 的选项和 `activity_main.xml` 里对应的 Chip；当前版本只在界面提供这 5 个固定选项，不提供任意文本输入。
 
 ### 复验交付物
 
@@ -102,13 +105,13 @@ python tools/verify_keyword.py `
   --keywords-file android\app\src\main\assets\kws\keywords.txt
 ```
 
-官方中文样本的实测结果与限制见 [验证记录](docs/verification.md)。该桌面检查不能代替真机、豆包唤醒词正样本或识别准确率评估。
+把 `--keywords-file` 换成其他 `keywords_*.txt` 可以检查对应选项是否能被模型加载。官方中文样本的实测结果与限制见 [验证记录](docs/verification.md)。该桌面检查不能代替真机、词条正样本或识别准确率评估。
 
 ## 目录
 
 - [`android/`](android/)：完整可构建的 Android 工程（Kotlin + XML Views + Material 3）。
-- [GitHub Releases v0.1.0](https://github.com/ltong321/WakeRoutine/releases/tag/v0.1.0)：三个已签名 debug APK 与 `SHA256SUMS.txt`。
-- [`docs/design-v0.2.md`](docs/design-v0.2.md)：本次实现的视觉、状态机和架构设计。
+- [GitHub Releases v0.2.0](https://github.com/ltong321/WakeRoutine/releases/tag/v0.2.0)：三个已签名 debug APK 与 `SHA256SUMS.txt`。
+- [`docs/design-v0.2.md`](docs/design-v0.2.md)：视觉、状态机、多唤醒词选择与架构设计。
 - [`docs/verification.md`](docs/verification.md)：验证结果、剩余 lint 告警和未验证事项。
 - [`docs/evidence/`](docs/evidence/)：构建/lint 日志、APK 检查输出、桌面模型检查结果。
 - [`keywords/`](keywords/)：原始关键词。

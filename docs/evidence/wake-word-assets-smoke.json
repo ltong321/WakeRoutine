@@ -1,0 +1,57 @@
+﻿{
+    "date":  "2026-12-26",
+    "audio":  "test_wavs/zh_5.wav (official model sample, not a new-wake-word positive sample)",
+    "note":  "All five keyword assets were accepted and decoded by the desktop KeywordSpotter; zero hits on an unrelated sample does not measure accuracy.",
+    "checks":  [
+                   {
+                       "asset":  "keywords.txt",
+                       "bytes":  50,
+                       "loaded":  true,
+                       "hit_count":  0,
+                       "hits":  [
+
+                                ],
+                       "elapsed_seconds":  0.071
+                   },
+                   {
+                       "asset":  "keywords_xiaoai_tongxue.txt",
+                       "bytes":  51,
+                       "loaded":  true,
+                       "hit_count":  0,
+                       "hits":  [
+
+                                ],
+                       "elapsed_seconds":  0.071
+                   },
+                   {
+                       "asset":  "keywords_xiaobu_xiaobu.txt",
+                       "bytes":  50,
+                       "loaded":  true,
+                       "hit_count":  0,
+                       "hits":  [
+
+                                ],
+                       "elapsed_seconds":  0.071
+                   },
+                   {
+                       "asset":  "keywords_xiaodu_xiaodu.txt",
+                       "bytes":  50,
+                       "loaded":  true,
+                       "hit_count":  0,
+                       "hits":  [
+
+                                ],
+                       "elapsed_seconds":  0.072
+                   },
+                   {
+                       "asset":  "keywords_xiaoyi_xiaoyi.txt",
+                       "bytes":  50,
+                       "loaded":  true,
+                       "hit_count":  0,
+                       "hits":  [
+
+                                ],
+                       "elapsed_seconds":  0.072
+                   }
+               ]
+}

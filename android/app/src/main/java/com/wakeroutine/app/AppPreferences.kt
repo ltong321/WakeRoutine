@@ -39,10 +39,18 @@ class AppPreferences(context: Context) {
             .apply()
     }
 
+    fun getWakeWord(): WakeWordOption =
+        WakeWordCatalog.find(prefs.getString(KEY_WAKE_WORD_ID, null))
+
+    fun saveWakeWord(wakeWord: WakeWordOption) {
+        prefs.edit().putString(KEY_WAKE_WORD_ID, wakeWord.id).apply()
+    }
+
     private companion object {
         const val PREFS_NAME = "wake_routine"
         const val KEY_PACKAGE = "target_package"
         const val KEY_LABEL = "target_label"
         const val KEY_COMPONENT = "target_component"
+        const val KEY_WAKE_WORD_ID = "wake_word_id"
     }
 }

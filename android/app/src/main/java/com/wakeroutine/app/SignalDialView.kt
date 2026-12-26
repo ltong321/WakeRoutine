@@ -54,6 +54,7 @@ class SignalDialView @JvmOverloads constructor(
     private var phase: WakePhase = WakePhase.IDLE
     private var animator: ValueAnimator? = null
     private var fraction = 0f
+    private var wakeWordLines: List<String> = listOf("豆包", "豆包")
 
     // Geometry is calculated in onSizeChanged.
     private var centerX = 0f
@@ -70,6 +71,13 @@ class SignalDialView @JvmOverloads constructor(
         if (newPhase == phase) return
         phase = newPhase
         if (isAttachedToWindow) syncAnimation()
+        invalidate()
+    }
+
+    fun setWakeWordLines(lines: List<String>) {
+        val newLines = lines.filter { it.isNotBlank() }.take(2)
+        if (newLines.isEmpty() || newLines == wakeWordLines) return
+        wakeWordLines = newLines
         invalidate()
     }
 
@@ -230,10 +238,15 @@ class SignalDialView @JvmOverloads constructor(
         tinyPaint.letterSpacing = 0.11f
         canvas.drawText("离线识别", centerX, centerY + outerRadius * 0.635f, tinyPaint)
 
-        // The word itself, kept as two stacked lines for a small piece of typographic ritual.
-        val titleOffset = outerRadius * 0.143f
-        drawCenteredText(canvas, "豆包", centerX, centerY - titleOffset, titlePaint)
-        drawCenteredText(canvas, "豆包", centerX, centerY + titleOffset, titlePaint)
+        // The selected word, kept as two stacked lines for a small piece of typographic ritual.
+        when (wakeWordLines.size) {
+            1 -> drawCenteredText(canvas, wakeWordLines[0], centerX, centerY, titlePaint)
+            else -> {
+                val titleOffset = outerRadius * 0.143f
+                drawCenteredText(canvas, wakeWordLines[0], centerX, centerY - titleOffset, titlePaint)
+                drawCenteredText(canvas, wakeWordLines[1], centerX, centerY + titleOffset, titlePaint)
+            }
+        }
     }
 
     private fun drawCenteredText(canvas: Canvas, text: String, x: Float, centerY: Float, paint: Paint) {

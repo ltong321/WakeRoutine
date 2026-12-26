@@ -68,6 +68,20 @@
         <item name="rippleColor">#22123C32</item>
     </style>
 
+    <style name="Widget.WakeRoutine.Chip.Wake" parent="Widget.Material3.Chip.Filter">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/chip_wake_text</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="chipBackgroundColor">@color/chip_wake_bg</item>
+        <item name="chipStrokeColor">@color/chip_wake_stroke</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipCornerRadius">22dp</item>
+        <item name="chipMinHeight">48dp</item>
+        <item name="checkedIconTint">@color/chip_wake_text</item>
+        <item name="rippleColor">#22123C32</item>
+    </style>
+
     <style name="Wake.SectionLabel" parent="">
         <item name="android:textSize">12sp</item>
         <item name="android:fontFamily">monospace</item>

@@ -80,7 +80,12 @@ class WakeWordService : Service() {
         // A double tap or duplicated start command must never spawn a second AudioRecord.
         if (worker != null) return
 
-        val startingNotification = buildOngoingNotification(WakePhase.STARTING, null)
+        val wakeWord = preferences.getWakeWord()
+        val startingNotification = buildOngoingNotification(
+            WakePhase.STARTING,
+            null,
+            wakeWord,
+        )
         try {
             startForegroundCompat(startingNotification)
         } catch (exception: Exception) {
@@ -105,7 +110,10 @@ class WakeWordService : Service() {
             message = getString(R.string.runtime_starting),
             event = getString(R.string.runtime_preparing_event),
         )
-        val thread = Thread({ runSession(sessionGeneration) }, "wake-word-engine")
+        val thread = Thread(
+            { runSession(sessionGeneration, wakeWord) },
+            "wake-word-engine",
+        )
         worker = thread
         thread.start()
     }
@@ -132,7 +140,7 @@ class WakeWordService : Service() {
     }
 
     @SuppressLint("MissingPermission", "WakelockTimeout", "Wakelock")
-    private fun runSession(sessionGeneration: Int) {
+    private fun runSession(sessionGeneration: Int, wakeWord: WakeWordOption) {
         var spotter: KeywordSpotter? = null
         var stream: OnlineStream? = null
         var recorder: AudioRecord? = null
@@ -150,7 +158,10 @@ class WakeWordService : Service() {
             }
 
             try {
-                spotter = KeywordSpotter(assets, buildKeywordSpotterConfig())
+                spotter = KeywordSpotter(
+                    assets,
+                    buildKeywordSpotterConfig(wakeWord.keywordAsset),
+                )
             } catch (exception: Throwable) {
                 Log.e(TAG, "KeywordSpotter creation failed", exception)
                 errorMessage = getString(R.string.runtime_error_model)
@@ -183,7 +194,7 @@ class WakeWordService : Service() {
                 return
             }
 
-            postEngineReady(sessionGeneration)
+            postEngineReady(sessionGeneration, wakeWord)
 
             val shorts = ShortArray(CHUNK_SAMPLES)
             var cooldownUntil = 0L
@@ -209,7 +220,7 @@ class WakeWordService : Service() {
                 if (cooldownUntil != 0L) {
                     if (now < cooldownUntil) continue
                     cooldownUntil = 0L
-                    postCooldownFinished(sessionGeneration)
+                    postCooldownFinished(sessionGeneration, wakeWord)
                 }
 
                 // Feed exactly the samples that arrived. Passing a full-size buffer with
@@ -223,7 +234,7 @@ class WakeWordService : Service() {
                     val keyword = spotter.getResult(currentStream).keyword
                     if (keyword.isNotBlank()) {
                         // Reset immediately. Also never pass a custom keyword string to
-                        // createStream(): that would append another keyword to assets/kws/keywords.txt.
+                        // createStream(): that would append another keyword to the selected asset.
                         spotter.reset(currentStream)
 
                         val target = preferences.getTarget()
@@ -234,10 +245,10 @@ class WakeWordService : Service() {
                         }
 
                         cooldownUntil = SystemClock.elapsedRealtime() + COOLDOWN_MS
-                        postDetected(sessionGeneration, target)
+                        postDetected(sessionGeneration, target, wakeWord)
                         mainHandler.post {
                             if (sessionGeneration == generation && !stopRequested) {
-                                handleDetectedKeyword(sessionGeneration, target)
+                                handleDetectedKeyword(sessionGeneration, target, wakeWord)
                             }
                         }
                         break
@@ -316,7 +327,7 @@ class WakeWordService : Service() {
         return recorder
     }
 
-    private fun buildKeywordSpotterConfig(): KeywordSpotterConfig =
+    private fun buildKeywordSpotterConfig(keywordsAsset: String): KeywordSpotterConfig =
         KeywordSpotterConfig(
             featConfig = FeatureConfig(
                 sampleRate = SAMPLE_RATE,
@@ -335,7 +346,7 @@ class WakeWordService : Service() {
                 modelType = "",
             ),
             maxActivePaths = 4,
-            keywordsFile = "kws/keywords.txt",
+            keywordsFile = keywordsAsset,
             keywordsScore = 1.0f,
             keywordsThreshold = 0.25f,
             numTrailingBlanks = 1,
@@ -345,7 +356,7 @@ class WakeWordService : Service() {
     // Main-thread session updates
     // ---------------------------------------------------------------------------------
 
-    private fun postEngineReady(sessionGeneration: Int) {
+    private fun postEngineReady(sessionGeneration: Int, wakeWord: WakeWordOption) {
         mainHandler.post {
             if (sessionGeneration != generation || worker == null || stopRequested) return@post
             val target = preferences.getTarget()
@@ -355,27 +366,35 @@ class WakeWordService : Service() {
             }
             WakeRuntime.update(
                 phase = WakePhase.LISTENING,
-                message = getString(R.string.runtime_listening, target.label),
+                message = getString(
+                    R.string.runtime_listening,
+                    wakeWord.phrase,
+                    target.label,
+                ),
                 event = getString(R.string.runtime_engine_ready_event),
             )
-            updateOngoingNotification(WakePhase.LISTENING, target.label)
+            updateOngoingNotification(WakePhase.LISTENING, target.label, wakeWord)
         }
     }
 
-    private fun postDetected(sessionGeneration: Int, target: TargetApp) {
+    private fun postDetected(
+        sessionGeneration: Int,
+        target: TargetApp,
+        wakeWord: WakeWordOption,
+    ) {
         mainHandler.post {
             if (sessionGeneration != generation || worker == null) return@post
             notificationManager.cancel(NOTIFICATION_ID_ALERT)
             WakeRuntime.update(
                 phase = WakePhase.EXECUTING,
                 message = getString(R.string.runtime_executing, target.label),
-                event = getString(R.string.runtime_hit_event),
+                event = getString(R.string.runtime_hit_event, wakeWord.phrase),
             )
-            updateOngoingNotification(WakePhase.EXECUTING, target.label)
+            updateOngoingNotification(WakePhase.EXECUTING, target.label, wakeWord)
         }
     }
 
-    private fun postCooldownFinished(sessionGeneration: Int) {
+    private fun postCooldownFinished(sessionGeneration: Int, wakeWord: WakeWordOption) {
         mainHandler.post {
             if (sessionGeneration != generation || worker == null || stopRequested) return@post
             val target = preferences.getTarget() ?: return@post
@@ -384,7 +403,7 @@ class WakeWordService : Service() {
                 message = getString(R.string.runtime_cooldown),
                 event = getString(R.string.runtime_cooldown_event),
             )
-            updateOngoingNotification(WakePhase.LISTENING, target.label)
+            updateOngoingNotification(WakePhase.LISTENING, target.label, wakeWord)
         }
     }
 
@@ -393,7 +412,11 @@ class WakeWordService : Service() {
      * launch throws, we deliberately do not swallow the failure: a high-priority,
      * clickable notification is the honest fallback route to the target application.
      */
-    private fun handleDetectedKeyword(sessionGeneration: Int, target: TargetApp) {
+    private fun handleDetectedKeyword(
+        sessionGeneration: Int,
+        target: TargetApp,
+        wakeWord: WakeWordOption,
+    ) {
         if (sessionGeneration != generation || worker == null || stopRequested) return
 
         val launchIntent = try {
@@ -409,11 +432,16 @@ class WakeWordService : Service() {
 
         if (!Settings.canDrawOverlays(this)) {
             sendAlertNotification(
-                title = getString(R.string.notification_alert_title),
+                title = getString(R.string.notification_alert_title, wakeWord.phrase),
                 text = getString(R.string.notification_alert_text, target.label),
                 launchIntent = launchIntent,
             )
-            showExecutionFallback(sessionGeneration, target, R.string.runtime_fallback)
+            showExecutionFallback(
+                sessionGeneration,
+                target,
+                R.string.runtime_fallback,
+                wakeWord,
+            )
             return
         }
 
@@ -428,7 +456,7 @@ class WakeWordService : Service() {
                 return
             }
             sendAlertNotification(
-                title = getString(R.string.notification_alert_title),
+                title = getString(R.string.notification_alert_title, wakeWord.phrase),
                 text = getString(R.string.notification_alert_text, target.label),
                 launchIntent = launchIntent,
             )
@@ -436,6 +464,7 @@ class WakeWordService : Service() {
                 sessionGeneration,
                 target,
                 R.string.runtime_fallback_launch,
+                wakeWord,
             )
         }
     }
@@ -444,6 +473,7 @@ class WakeWordService : Service() {
         sessionGeneration: Int,
         target: TargetApp,
         messageRes: Int,
+        wakeWord: WakeWordOption,
     ) {
         if (sessionGeneration != generation || worker == null) return
         WakeRuntime.update(
@@ -451,7 +481,7 @@ class WakeWordService : Service() {
             message = getString(messageRes),
             event = getString(R.string.runtime_fallback_event),
         )
-        updateOngoingNotification(WakePhase.EXECUTING, target.label)
+        updateOngoingNotification(WakePhase.EXECUTING, target.label, wakeWord)
     }
 
     /**
@@ -598,18 +628,26 @@ class WakeWordService : Service() {
         }
     }
 
-    private fun updateOngoingNotification(phase: WakePhase, targetLabel: String?) {
+    private fun updateOngoingNotification(
+        phase: WakePhase,
+        targetLabel: String?,
+        wakeWord: WakeWordOption,
+    ) {
         notificationManager.notify(
             NOTIFICATION_ID_LISTENING,
-            buildOngoingNotification(phase, targetLabel),
+            buildOngoingNotification(phase, targetLabel, wakeWord),
         )
     }
 
-    private fun buildOngoingNotification(phase: WakePhase, targetLabel: String?): Notification {
+    private fun buildOngoingNotification(
+        phase: WakePhase,
+        targetLabel: String?,
+        wakeWord: WakeWordOption,
+    ): Notification {
         val title = when (phase) {
             WakePhase.STARTING -> getString(R.string.notification_title_starting)
             WakePhase.EXECUTING -> getString(R.string.notification_title_executing)
-            else -> getString(R.string.notification_title_listening)
+            else -> getString(R.string.notification_title_listening, wakeWord.phrase)
         }
         val text = when (phase) {
             WakePhase.STARTING -> getString(R.string.notification_text_starting)

@@ -23,6 +23,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import java.text.SimpleDateFormat
@@ -34,7 +36,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var preferences: AppPreferences
     private lateinit var scrollRoot: ScrollView
     private lateinit var heroPanel: View
+    private lateinit var heroIntro: TextView
     private lateinit var signalDial: SignalDialView
+    private lateinit var wakeWordGroup: ChipGroup
+    private lateinit var wakeWordChips: List<Chip>
+    private lateinit var wakeWordNote: TextView
     private lateinit var statusDot: View
     private lateinit var statusText: TextView
     private lateinit var dialTitle: TextView
@@ -43,6 +49,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var targetCard: MaterialCardView
     private lateinit var targetTitle: TextView
     private lateinit var targetSubtitle: TextView
+    private lateinit var micDetail: TextView
     private lateinit var micAction: TextView
     private lateinit var notificationAction: TextView
     private lateinit var overlayAction: TextView
@@ -93,6 +100,10 @@ class MainActivity : AppCompatActivity() {
         bindViews()
         versionText.text = getString(R.string.version_line_format, BuildConfig.VERSION_NAME)
 
+        wakeWordChips.forEachIndexed { index, chip ->
+            val option = WakeWordCatalog.options[index]
+            chip.setOnClickListener { onWakeWordSelected(option) }
+        }
         targetCard.setOnClickListener { onTargetCardClicked() }
         micAction.setOnClickListener {
             if (!hasMicPermission()) {
@@ -114,6 +125,7 @@ class MainActivity : AppCompatActivity() {
         stopButton.setOnClickListener { stopListening() }
 
         updatePermissionUi()
+        refreshWakeWordUi()
         refreshTargetCard()
     }
 
@@ -131,6 +143,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         // The user may be returning from a permission page or from selecting the target.
         updatePermissionUi()
+        refreshWakeWordUi()
         refreshTargetCard()
     }
 
@@ -138,13 +151,27 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         updatePermissionUi()
+        refreshWakeWordUi()
         refreshTargetCard()
     }
 
     private fun bindViews() {
         scrollRoot = findViewById(R.id.scrollRoot)
         heroPanel = findViewById(R.id.heroPanel)
+        heroIntro = findViewById(R.id.heroIntro)
         signalDial = findViewById(R.id.signalDial)
+        wakeWordGroup = findViewById(R.id.wakeWordGroup)
+        wakeWordChips = listOf(
+            R.id.wakeWordDoubao,
+            R.id.wakeWordXiaoai,
+            R.id.wakeWordXiaoyi,
+            R.id.wakeWordXiaodu,
+            R.id.wakeWordXiaobu,
+        ).map { findViewById<Chip>(it) }
+        check(wakeWordChips.size == WakeWordCatalog.options.size) {
+            "Wake-word chips and catalog are out of sync"
+        }
+        wakeWordNote = findViewById(R.id.wakeWordNote)
         statusDot = findViewById(R.id.statusDot)
         statusText = findViewById(R.id.statusText)
         dialTitle = findViewById(R.id.dialTitle)
@@ -153,6 +180,7 @@ class MainActivity : AppCompatActivity() {
         targetCard = findViewById(R.id.targetCard)
         targetTitle = findViewById(R.id.targetTitle)
         targetSubtitle = findViewById(R.id.targetSubtitle)
+        micDetail = findViewById(R.id.micDetail)
         micAction = findViewById(R.id.micAction)
         notificationAction = findViewById(R.id.notificationAction)
         overlayAction = findViewById(R.id.overlayAction)
@@ -166,6 +194,7 @@ class MainActivity : AppCompatActivity() {
     // ---------------------------------------------------------------------------------
 
     private fun renderSnapshot(snapshot: WakeSnapshot) {
+        val wakeWord = preferences.getWakeWord()
         val statusRes = when (snapshot.phase) {
             WakePhase.IDLE -> R.string.status_idle
             WakePhase.STARTING -> R.string.status_starting
@@ -185,7 +214,12 @@ class MainActivity : AppCompatActivity() {
         dialTitle.setText(titleRes)
         dialMessage.text = snapshot.message.ifBlank { getString(R.string.initial_message) }
         signalDial.setState(snapshot.phase)
-        signalDial.contentDescription = getString(R.string.dial_state_description, status)
+        signalDial.setWakeWordLines(wakeWord.dialLines)
+        signalDial.contentDescription = getString(
+            R.string.dial_state_description,
+            wakeWord.phrase,
+            status,
+        )
 
         val dotColor = when (snapshot.phase) {
             WakePhase.STARTING, WakePhase.LISTENING -> R.color.lime_400
@@ -200,6 +234,7 @@ class MainActivity : AppCompatActivity() {
         val active = snapshot.phase.isActive
         startButton.isEnabled = !active
         stopButton.isEnabled = active
+        wakeWordGroup.alpha = if (active) 0.72f else 1f
         startButton.setText(
             if (snapshot.phase == WakePhase.ERROR) R.string.action_retry
             else R.string.action_start,
@@ -345,7 +380,10 @@ class MainActivity : AppCompatActivity() {
         val target = preferences.getTarget()
         if (target == null) {
             targetTitle.setText(R.string.target_empty_title)
-            targetSubtitle.setText(R.string.target_empty_subtitle)
+            targetSubtitle.text = getString(
+                R.string.target_empty_subtitle,
+                preferences.getWakeWord().phrase,
+            )
             return
         }
         targetTitle.text = target.label
@@ -358,6 +396,40 @@ class MainActivity : AppCompatActivity() {
         targetSubtitle.setText(
             if (launchable) R.string.target_selected_subtitle
             else R.string.target_missing_subtitle,
+        )
+    }
+
+    // ---------------------------------------------------------------------------------
+    // Wake word picker
+    // ---------------------------------------------------------------------------------
+
+    private fun onWakeWordSelected(option: WakeWordOption) {
+        if (WakeRuntime.snapshot.phase.isActive || !startButton.isEnabled) {
+            showSnackbar(getString(R.string.snackbar_stop_before_change))
+            refreshWakeWordUi()
+            return
+        }
+        if (preferences.getWakeWord().id != option.id) {
+            preferences.saveWakeWord(option)
+        }
+        refreshWakeWordUi()
+        renderSnapshot(WakeRuntime.snapshot)
+    }
+
+    private fun refreshWakeWordUi() {
+        val wakeWord = preferences.getWakeWord()
+        wakeWordChips.forEachIndexed { index, chip ->
+            val option = WakeWordCatalog.options[index]
+            chip.isChecked = option.id == wakeWord.id
+        }
+        wakeWordNote.text = getString(R.string.wake_word_note, wakeWord.phrase)
+        heroIntro.text = getString(R.string.hero_intro, wakeWord.phrase)
+        micDetail.text = getString(R.string.permission_mic_detail, wakeWord.phrase)
+        signalDial.setWakeWordLines(wakeWord.dialLines)
+        signalDial.contentDescription = getString(
+            R.string.dial_state_description,
+            wakeWord.phrase,
+            statusText.text.toString(),
         )
     }
 

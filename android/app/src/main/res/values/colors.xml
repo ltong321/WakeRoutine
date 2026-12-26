@@ -17,4 +17,11 @@
     <color name="clay_400">#E56B46</color>
     <color name="clay_700">#9C3E24</color>
     <color name="off_white">#F7FAF1</color>
+
+    <color name="wake_chip_bg_off">#E8ECE2</color>
+    <color name="wake_chip_bg_on">#D0F28A</color>
+    <color name="wake_chip_text_off">#2F463D</color>
+    <color name="wake_chip_text_on">#0B2A23</color>
+    <color name="wake_chip_stroke_off">#D7DED5</color>
+    <color name="wake_chip_stroke_on">#123C32</color>
 </resources>
