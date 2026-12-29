@@ -1,4 +1,4 @@
-﻿To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build
 
 > Configure project :app
@@ -53,8 +53,8 @@ w: file:///C:/Users/acer/Desktop/appmade/android/app/src/main/java/com/wakerouti
 
 > Task :app:compileDebugJavaWithJavac
 > Task :app:processDebugJavaRes
-> Task :app:bundleDebugClassesToCompileJar
 > Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
 > Task :app:dexBuilderDebug
 > Task :app:mergeDebugGlobalSynthetics
 > Task :app:mergeProjectDexDebug
@@ -66,13 +66,13 @@ w: file:///C:/Users/acer/Desktop/appmade/android/app/src/main/java/com/wakerouti
 > Task :app:processDebugUnitTestJavaRes
 > Task :app:testDebugUnitTest
 > Task :app:mergeDebugJavaResource
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
 
 > Task :app:lintAnalyzeDebugAndroidTest
 Warning: Unable to initialize metrics, ensure C:\Users\acer\.android is writable, details: C:\Users\acer\.android\analytics.settings (�ܾ����ʡ�)
 
-> Task :app:packageDebug
-> Task :app:createDebugApkListingFileRedirect
-> Task :app:assembleDebug
 > Task :app:lintAnalyzeDebugUnitTest
 > Task :app:lintAnalyzeDebug
 
@@ -81,5 +81,5 @@ Wrote HTML report to file:///C:/Users/acer/Desktop/appmade/android/app/build/rep
 
 > Task :app:lintDebug
 
-BUILD SUCCESSFUL in 1m 5s
+BUILD SUCCESSFUL in 1m 6s
 54 actionable tasks: 54 executed

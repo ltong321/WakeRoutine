@@ -1,8 +1,8 @@
 # WakeRoutine
 
-一个离线、只在本机运行的 Android 唤醒词原型：从内置短语中选一句，说出口令，打开你事先选好的应用。在 v0.4.0 中，还可以先校准一个屏幕位置，让它在打开目标后自动点一下（例如豆包里的通话入口）；每次唤醒都是单次的，执行命令时会立即停止监听并释放麦克风。
+一个离线、只在本机运行的 Android 唤醒词原型：从内置短语中选一句，说出口令，打开你事先选好的应用。在 v0.3.1 中，还可以先校准一个屏幕位置，让它在打开目标后自动点一下（例如豆包里的通话入口）。
 
-> v0.4.0 行为变化：每次唤醒都是**单次**的。命中后在启动目标（或发送通知回退）前停止并释放 `AudioRecord`、结束音频线程；本次会话不会自动恢复监听，再次使用请手动点“开始监听”。若开启自动点击，等待这一次待执行手势期间不会录音。v0.3.1 的手势时长兼容性修复继续保留：一次点击使用设备的 `ViewConfiguration.getTapTimeout()`（通常约 100 ms）。
+> v0.3.1 修复：自动点击的注入手势时长从 v0.3.0 的固定 64 ms 改为设备的 `ViewConfiguration.getTapTimeout()`（当前 Android 通常为 100 ms，Android CTS 的点击辅助代码也采用这一时长），并补充了手势被系统取消时的排查提示。这是根据用户真机反馈做的兼容性修复；开发者没有连接该手机复现，是否已在该机型上恢复正常仍需用户复测，详见 [验证记录](docs/verification.md)。
 
 > 这是独立的个人原型，**不是**豆包或字节跳动的官方应用，也不包含聊天、账号或云服务。识别在本机完成，应用没有 `INTERNET` 权限，不保存录音，不保存截图。
 
@@ -10,15 +10,15 @@
 
 ## 选择哪个 APK
 
-三个文件都发布在 [GitHub Releases v0.4.0](https://github.com/ltong321/WakeRoutine/releases/tag/v0.4.0)，是同一份代码的 debug 构建，区别只在包含哪些 CPU 架构的原生库。多数近年手机选 **arm64-v8a** 即可。
+三个文件都发布在 [GitHub Releases v0.3.1](https://github.com/ltong321/WakeRoutine/releases/tag/v0.3.1)，是同一份代码的 debug 构建，区别只在包含哪些 CPU 架构的原生库。多数近年手机选 **arm64-v8a** 即可。
 
 | 文件 | 适用设备 | 大小（字节） |
 | --- | --- | ---: |
-| [`WakeRoutine-v0.4.0-arm64-v8a-debug.apk`](https://github.com/ltong321/WakeRoutine/releases/download/v0.4.0/WakeRoutine-v0.4.0-arm64-v8a-debug.apk) | 64 位 ARM 手机，首选 | 48,916,183 |
-| [`WakeRoutine-v0.4.0-armeabi-v7a-debug.apk`](https://github.com/ltong321/WakeRoutine/releases/download/v0.4.0/WakeRoutine-v0.4.0-armeabi-v7a-debug.apk) | 仅支持 32 位 ARM 的旧手机 | 37,668,115 |
-| [`WakeRoutine-v0.4.0-universal-debug.apk`](https://github.com/ltong321/WakeRoutine/releases/download/v0.4.0/WakeRoutine-v0.4.0-universal-debug.apk) | 同时含 ARM 与 x86 四种 ABI，备用 | 159,789,157 |
+| [`WakeRoutine-v0.3.1-arm64-v8a-debug.apk`](https://github.com/ltong321/WakeRoutine/releases/download/v0.3.1/WakeRoutine-v0.3.1-arm64-v8a-debug.apk) | 64 位 ARM 手机，首选 | 48,916,763 |
+| [`WakeRoutine-v0.3.1-armeabi-v7a-debug.apk`](https://github.com/ltong321/WakeRoutine/releases/download/v0.3.1/WakeRoutine-v0.3.1-armeabi-v7a-debug.apk) | 仅支持 32 位 ARM 的旧手机 | 37,668,695 |
+| [`WakeRoutine-v0.3.1-universal-debug.apk`](https://github.com/ltong321/WakeRoutine/releases/download/v0.3.1/WakeRoutine-v0.3.1-universal-debug.apk) | 同时含 ARM 与 x86 四种 ABI，备用 | 159,789,737 |
 
-校验值在 [`SHA256SUMS.txt`](https://github.com/ltong321/WakeRoutine/releases/download/v0.4.0/SHA256SUMS.txt)。可在 PowerShell 中用 `Get-FileHash <apk> -Algorithm SHA256` 对照。三个 APK 使用同一个 Android Debug 证书签名（包名为 `com.wakeroutine.app.debug`），只适合侧载试用，不是可上架的正式签名包。
+校验值在 [`SHA256SUMS.txt`](https://github.com/ltong321/WakeRoutine/releases/download/v0.3.1/SHA256SUMS.txt)。可在 PowerShell 中用 `Get-FileHash <apk> -Algorithm SHA256` 对照。三个 APK 使用同一个 Android Debug 证书签名（包名为 `com.wakeroutine.app.debug`），只适合侧载试用，不是可上架的正式签名包。
 
 ## 手机使用
 
@@ -39,18 +39,18 @@
    4. 点 **清除位置** 会同时关闭自动点击并删除坐标。更换或清除目标也会清掉旧位置。
    - 一次只保存一个屏幕坐标，并记录当时的屏幕宽高与方向。换手机、改分辨率/横竖屏、分屏、目标 App 改版或弹窗位置变化后，请重新选点。
 6. 点击 **开始监听**。加载模型时状态为“正在启动”，就绪后变为“正在监听”，通知栏会有常驻通知。对着手机说当前选中的唤醒词（例如 **「豆包豆包」**）。
-7. 命中且在可启动条件下，WakeRoutine 会打开之前选好的目标应用（没有悬浮窗权限时改为发送可点击提醒），并**立即停止监听、结束音频线程并释放麦克风**。本次会话随之结束，界面回到待机并提示“监听已停止，麦克风已释放。再次使用请点「开始监听」。”。它不会在几秒后自动恢复，也不会继续录音。
-   - 如果自动点击已开启，并且本次是通过悬浮窗权限成功打开目标，应用会等待目标窗口出现；界面稳定约 0.9 秒后，在保存的位置发送一次点击。等待点击期间音频线程和录音已经结束，前台服务只为这一次待执行手势短暂保活。单次手势时长取自设备的 `ViewConfiguration.getTapTimeout()`（通常约 100 毫秒），总等待上限约 8 秒；成功、失败或超时都会显示在界面/通知中，不会把“已发起”当作“已点击”。一次唤醒只尝试一次，**不重试**。
-   - 目标未被打开、切到了别的 App、已锁屏/熄屏、屏幕尺寸或方向变了、无障碍服务断开或系统拒绝手势，都会明确报“自动点击未完成”的原因并发高优先级通知；本次监听同样已结束，**不会继续监听**。它不会识别屏幕上的“通话”文字，也不会自动滚动或找按钮。
+7. 命中且在可启动条件下，WakeRoutine 会打开之前选好的目标应用，并进入约 3 秒冷却；冷却期间丢弃音频、不再次触发。之后自动恢复监听。
+   - 如果自动点击已开启，并且本次是通过悬浮窗权限成功打开目标，应用会等待目标窗口出现；界面稳定约 0.9 秒后，在保存的位置发送一次点击。单次手势时长取自设备的 `ViewConfiguration.getTapTimeout()`（通常约 100 毫秒）。总等待上限约 8 秒；成功、失败或超时都会显示在界面/通知中，不会把“已发起”当作“已点击”。一次唤醒只尝试一次，**不重试**。
+   - 目标未被打开、切到了别的 App、已锁屏/熄屏、屏幕尺寸或方向变了、无障碍服务断开或系统拒绝手势，都会明确报“自动点击未完成”的原因，并发高优先级通知；监听会继续。它不会识别屏幕上的“通话”文字，也不会自动滚动或找按钮。
 8. 随时可在界面点 **停止监听**，也可点常驻通知上的“停止监听”。**监听中不能更换唤醒词、目标或自动点击位置**，请先停止再选。进程退出后不会自动恢复监听，也没有开机自启。
 
-建议先在**解锁、亮屏**且其他应用在前台时测试。锁屏、息屏、各厂商省电/后台限制、麦克风占用，以及目标 App 自身的行为均可能影响结果。开发者尚未在真机上验证；目前有用户报告 v0.3.0 出现“系统取消了点击手势。”，v0.3.1 已按上述时长修改、v0.4.0 继续沿用，但在该手机上的效果尚待复测（详见 [验证记录](docs/verification.md)）。
+建议先在**解锁、亮屏**且其他应用在前台时测试。锁屏、息屏、各厂商省电/后台限制、麦克风占用，以及目标 App 自身的行为均可能影响结果。开发者尚未在真机上验证；目前有用户报告 v0.3.0 出现“系统取消了点击手势。”，v0.3.1 已按上述时长修改，但在该手机上是否恢复尚待复测（详见 [验证记录](docs/verification.md)）。
 
 ### 如果命中了却没有直接打开
 
 - 先检查“显示在其他应用上层”是否已开启。未开启自动点击时，请打开通知栏里“已听到唤醒词”的提醒，点通知打开目标。
 - 开启了自动点击却没有自动点：检查无障碍服务是否已在系统设置中开启并连接（可回应用重开关一次）；确认目标 App、屏幕尺寸/方向与选点时一致；查看通知里“自动点击未完成”的具体原因。自动点击只按一次，目标界面加载慢或按钮位置变了时不会重试。
-- 如果提示“系统取消了点击手势”：请确认目标窗口出现后没有触摸屏幕，并检查是否同时开启了其他基于无障碍手势的自动点击工具。系统没有在回调里说明取消原因；若更新到 v0.4.0 后仍出现，请反馈手机型号、Android 版本和提示时间。
+- 如果提示“系统取消了点击手势”：请确认目标窗口出现后没有触摸屏幕，并检查是否同时开启了其他基于无障碍手势的自动点击工具。系统没有在回调里说明取消原因；若更新到 v0.3.1 后仍出现，请反馈手机型号、Android 版本和提示时间。
 - 目标 App 升级后若入口名或按钮位置变化，回 WakeRoutine 重新选择目标或重新选点。
 - 部分系统禁止后台启动 Activity 或限制前台麦克风服务；请检查系统的电池/后台管理，并确认 WakeRoutine 的通知和麦克风权限没有被收回。
 - 如果安装时提示签名冲突，先卸载旧版再装；不同 debug 签名或应用版本间不可直接覆盖升级。
@@ -61,9 +61,9 @@
 
 | 权限 | 用途 |
 | --- | --- |
-| `RECORD_AUDIO` | 开始监听后读取麦克风 PCM 进行关键词检测；唤醒命中或用户停止时立即释放 |
+| `RECORD_AUDIO` | 读取麦克风 PCM 进行关键词检测 |
 | `POST_NOTIFICATIONS` | 显示常驻监听通知与提醒 |
-| `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_MICROPHONE` | 监听时展示前台服务；开启自动点击后，等待一次手势的短暂时段也保持前台服务 |
+| `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_MICROPHONE` | 在后台持续监听时展示前台服务 |
 | `WAKE_LOCK` | 尽量保持 CPU 运行，降低息屏时被挂起的可能 |
 | `SYSTEM_ALERT_WINDOW` | 可选的悬浮窗：后台启动目标；自动点击时显示选点准星并保证目标能在前台出现 |
 
@@ -88,7 +88,7 @@ cd android
 
 首次运行 wrapper 会按 `gradle/wrapper/gradle-wrapper.properties` 下载并校验 Gradle 8.9。`ANDROID_HOME` 指向 Android SDK；也可以在 `android/local.properties` 写 `sdk.dir=...`（该文件不随仓库提交）。构建产物在 `android/app/build/outputs/apk/debug/`，分别为 `app-arm64-v8a-debug.apk`、`app-armeabi-v7a-debug.apk`、`app-universal-debug.apk`。本机 SDK 和 JDK 放在被忽略的 `.tools/` 中，重建时不依赖它。
 
-主要技术版本：Gradle 8.9、Android Gradle Plugin 8.7.3、Kotlin 2.0.21、Material 1.12.0、AppCompat 1.7.0、Sherpa-ONNX Android 2.0.4。工程保留 JUnit 4.13.2 的 `AutoTapTest`（4 个纯 JVM 测试）。
+主要技术版本：Gradle 8.9、Android Gradle Plugin 8.7.3、Kotlin 2.0.21、Material 1.12.0、AppCompat 1.7.0、Sherpa-ONNX Android 2.0.4。v0.3.0 起已有 JUnit 4.13.2 的 `AutoTapTest`（4 个纯 JVM 测试），v0.3.1 继续使用。
 
 ### 关键词与模型
 
@@ -127,14 +127,13 @@ python tools/verify_keyword.py `
 ## 目录
 
 - [`android/`](android/)：完整可构建的 Android 工程（Kotlin + XML Views + Material 3）。
-- [GitHub Releases v0.4.0](https://github.com/ltong321/WakeRoutine/releases/tag/v0.4.0)：三个已签名 debug APK 与 `SHA256SUMS.txt`。
-- [`docs/design-v0.4.md`](docs/design-v0.4.md)：当前版本的界面、一次性唤醒与麦克风释放、自动点击状态机、调度与权限设计。
-- [`docs/design-v0.3.md`](docs/design-v0.3.md)：v0.3.0 / v0.3.1 自动点击的初始设计（历史文档）。
+- [GitHub Releases v0.3.1](https://github.com/ltong321/WakeRoutine/releases/tag/v0.3.1)：三个已签名 debug APK 与 `SHA256SUMS.txt`。
+- [`docs/design-v0.3.md`](docs/design-v0.3.md)：v0.3.1 自动点击的视觉、交互、状态机、调度与权限设计。
 - [`docs/design-v0.2.md`](docs/design-v0.2.md)：v0.2.0 五选一唤醒词的视觉与架构设计。
-- [`docs/verification.md`](docs/verification.md)：v0.4.0 验证结果、lint 告警和未验证事项。
+- [`docs/verification.md`](docs/verification.md)：v0.3.1 验证结果、lint 告警和未验证事项。
 - [`docs/evidence/`](docs/evidence/)：构建/lint 日志、单测 XML、APK/无障碍 manifest/关键词资源检查输出、桌面模型检查结果。
 - [`keywords/`](keywords/)：原始关键词。
 - [`tools/`](tools/)：关键词编码、桌面模型验证、交付 APK 校验脚本及 Python 版本清单。
 - [`app.md`](app.md)：原始任务说明（保留，未改写）。
 
-`android/local.properties`、`.tools/`、`android/.gradle/` 和 `android/**/build/` 是本地缓存/构建产物，已被 `.gitignore` 忽略。`dist/` 的 v0.4.0 APK 是发布附件，按仓库既有约定被 `.gitignore` 忽略而不提交进 Git。仓库不替使用者选择顶层开源许可证；Sherpa-ONNX 与其模型的第三方许可文本见 `android/app/src/main/assets/licenses/`。
+`android/local.properties`、`.tools/`、`android/.gradle/` 和 `android/**/build/` 是本地缓存/构建产物，已被 `.gitignore` 忽略。`dist/` 的 v0.3.1 APK 是发布附件，按仓库既有约定被 `.gitignore` 忽略而不提交进 Git。仓库不替使用者选择顶层开源许可证；Sherpa-ONNX 与其模型的第三方许可文本见 `android/app/src/main/assets/licenses/`。
