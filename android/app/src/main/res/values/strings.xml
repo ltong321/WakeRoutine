@@ -82,17 +82,15 @@
 
     <string name="runtime_starting">正在载入离线模型…</string>
     <string name="runtime_preparing_event">准备唤醒引擎</string>
-    <string name="runtime_listening">说「%1$s」，唤醒后打开 %2$s。</string>
+    <string name="runtime_listening">说「%1$s」，打开 %2$s 后会自动停止监听并释放麦克风。</string>
     <string name="runtime_engine_ready_event">离线引擎就绪</string>
     <string name="runtime_executing">听到关键词，正在打开「%1$s」。</string>
     <string name="runtime_hit_event">命中「%1$s」</string>
     <string name="runtime_fallback">未获悬浮窗权限，已发送一条提醒通知。</string>
     <string name="runtime_fallback_event">已发送提醒通知</string>
     <string name="runtime_fallback_launch">启动目标应用失败，已发送提醒通知。</string>
-    <string name="runtime_cooldown">冷却结束，再次监听中。</string>
-    <string name="runtime_cooldown_event">冷却结束 · 继续监听</string>
-    <string name="runtime_stopped">监听已停止。随时可以再次开始。</string>
-    <string name="runtime_stopped_event">已停止监听</string>
+    <string name="runtime_stopped">监听已停止，麦克风已释放。再次使用请点「开始监听」。</string>
+    <string name="runtime_stopped_event">已停止监听 · 麦克风已释放</string>
     <string name="runtime_error_start">监听启动失败：%1$s</string>
     <string name="runtime_error_model">离线唤醒模型加载失败，请重新安装应用后再试。</string>
     <string name="runtime_error_audio">麦克风无法启动或读取失败，请检查占用后重新开始。</string>
@@ -163,12 +161,12 @@
     <string name="auto_tap_picker_target_changed">目标应用已改变，本次选点未保存。</string>
     <string name="auto_tap_picker_title">对准要点击的位置</string>
 
-    <string name="runtime_auto_tap_pending">已打开 %1$s，等待目标界面出现后点一下。</string>
-    <string name="runtime_auto_tap_pending_event">等待自动点击</string>
-    <string name="runtime_auto_tap_done">已自动点击已保存的位置。</string>
-    <string name="runtime_auto_tap_done_event">自动点击完成</string>
-    <string name="runtime_auto_tap_failed">自动点击未完成：%1$s</string>
-    <string name="runtime_auto_tap_failed_event">自动点击未完成</string>
+    <string name="runtime_auto_tap_pending">已打开 %1$s，正在等待目标界面并点一下；麦克风已释放。</string>
+    <string name="runtime_auto_tap_pending_event">等待自动点击 · 麦克风已释放</string>
+    <string name="runtime_auto_tap_done">已自动点击已保存的位置。监听已停止，麦克风已释放。</string>
+    <string name="runtime_auto_tap_done_event">自动点击完成 · 已停止监听</string>
+    <string name="runtime_auto_tap_failed">自动点击未完成：%1$s\n监听已停止，麦克风已释放。</string>
+    <string name="runtime_auto_tap_failed_event">自动点击未完成 · 已停止监听</string>
     <string name="auto_tap_failure_invalid_point">保存的点击位置无效，请在 App 内重新选点。</string>
     <string name="auto_tap_failure_service_unavailable">无障碍服务未连接，请检查无障碍设置后重新开始监听。</string>
     <string name="auto_tap_failure_screen_changed">屏幕尺寸或方向已变化，请在 App 内重新选点。</string>

@@ -18,7 +18,6 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
-import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -33,10 +32,11 @@ import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig
 /**
  * Owns the microphone, the offline keyword spotter, and the foreground notification.
  *
- * One session = one Worker Thread + one generation number. Lifecycle updates are posted
- * to the main thread and ignored if their generation is no longer current. User-facing
- * state is only published before a session starts and after all native/audio resources
- * have been released, so the UI can never claim to be listening while cleanup is pending.
+ * One session = one Worker Thread + one generation number. A wake command is one-shot:
+ * the worker exits immediately, releasing the microphone before the target flow finishes.
+ * The service stays alive without recording only while a permitted tap is pending.
+ * Lifecycle updates are posted to the main thread and ignored if their generation is no
+ * longer current. Listening is only published after all native/audio resources are ready.
  */
 class WakeWordService : Service() {
 
@@ -56,10 +56,11 @@ class WakeWordService : Service() {
     @Volatile
     private var forcedErrorMessage: String? = null
 
-    // Written and read on the main thread. While a calibrated tap is pending we keep the
-    // execution banner instead of replacing it with the normal cooldown banner.
+    // Written and read on the main thread. A detected command ends microphone use at once.
+    // The service remains alive without recording only while one armed tap is pending; the
+    // outcome is remembered until worker cleanup finishes so the terminal UI is published once.
     private var autoTapPending = false
-    private var cooldownActive = false
+    private var autoTapOutcome: AutoTapOutcome? = null
 
     private var generation = 0
 
@@ -76,17 +77,17 @@ class WakeWordService : Service() {
         when (intent?.action) {
             ACTION_START -> beginSession()
             ACTION_STOP -> requestStop()
-            else -> if (worker == null) stopSelf()
+            else -> if (worker == null && !autoTapPending) stopSelf()
         }
         return START_NOT_STICKY
     }
 
     private fun beginSession() {
         // A double tap or duplicated start command must never spawn a second AudioRecord.
-        if (worker != null) return
+        if (worker != null || autoTapPending) return
         AutoTapEngine.cancelAll()
         autoTapPending = false
-        cooldownActive = false
+        autoTapOutcome = null
 
         val wakeWord = preferences.getWakeWord()
         val startingNotification = buildOngoingNotification(
@@ -134,10 +135,11 @@ class WakeWordService : Service() {
     private fun requestStop() {
         AutoTapEngine.cancelAll()
         autoTapPending = false
+        autoTapOutcome = null
         stopRequested = true
         stopAudioForWakeup()
         worker?.interrupt()
-        if (worker == null) stopSelf()
+        if (worker == null) finishStoppedSession()
     }
 
     private fun stopAudioForWakeup() {
@@ -156,6 +158,7 @@ class WakeWordService : Service() {
         var recorder: AudioRecord? = null
         var wakeLock: PowerManager.WakeLock? = null
         var errorMessage: String? = null
+        var detectedTarget: TargetApp? = null
 
         try {
             // The Activity requests this before starting, but permissions can be revoked
@@ -207,7 +210,7 @@ class WakeWordService : Service() {
             postEngineReady(sessionGeneration, wakeWord)
 
             val shorts = ShortArray(CHUNK_SAMPLES)
-            var cooldownUntil = 0L
+            var wakeHandled = false
             while (!stopRequested) {
                 val read = try {
                     recorder.read(shorts, 0, CHUNK_SAMPLES)
@@ -225,13 +228,6 @@ class WakeWordService : Service() {
                     break
                 }
                 if (read == 0) continue
-
-                val now = SystemClock.elapsedRealtime()
-                if (cooldownUntil != 0L) {
-                    if (now < cooldownUntil) continue
-                    cooldownUntil = 0L
-                    postCooldownFinished(sessionGeneration, wakeWord)
-                }
 
                 // Feed exactly the samples that arrived. Passing a full-size buffer with
                 // stale trailing data would make the model hear phantom audio.
@@ -254,16 +250,15 @@ class WakeWordService : Service() {
                             break
                         }
 
-                        cooldownUntil = SystemClock.elapsedRealtime() + COOLDOWN_MS
                         postDetected(sessionGeneration, target, wakeWord)
-                        mainHandler.post {
-                            if (sessionGeneration == generation && !stopRequested) {
-                                handleDetectedKeyword(sessionGeneration, target, wakeWord)
-                            }
-                        }
+                        detectedTarget = target
+                        wakeHandled = true
                         break
                     }
                 }
+                // A wake command is a one-shot operation. Leave the audio loop immediately so
+                // the finally block stops and releases AudioRecord before the target opens.
+                if (wakeHandled) break
             }
         } catch (exception: Throwable) {
             if (!stopRequested) {
@@ -304,8 +299,17 @@ class WakeWordService : Service() {
             }
             if (wakeLock?.isHeld == true) wakeLock.release()
 
-            val finalError = errorMessage ?: forcedErrorMessage
-            mainHandler.post { completeSession(sessionGeneration, finalError) }
+            // Run the detected command only after the recorder and native resources above
+            // have been released. Both steps are posted together so no start/stop command can
+            // run between opening the target and accounting for this session's cleanup.
+            val targetToOpen = detectedTarget
+            mainHandler.post {
+                if (sessionGeneration != generation) return@post
+                if (targetToOpen != null && !stopRequested && errorMessage == null) {
+                    handleDetectedKeyword(sessionGeneration, targetToOpen, wakeWord)
+                }
+                completeSession(sessionGeneration, errorMessage ?: forcedErrorMessage)
+            }
         }
     }
 
@@ -400,25 +404,7 @@ class WakeWordService : Service() {
                 message = getString(R.string.runtime_executing, target.label),
                 event = getString(R.string.runtime_hit_event, wakeWord.phrase),
             )
-            cooldownActive = true
             updateOngoingNotification(WakePhase.EXECUTING, target.label, wakeWord)
-        }
-    }
-
-    private fun postCooldownFinished(sessionGeneration: Int, wakeWord: WakeWordOption) {
-        mainHandler.post {
-            if (sessionGeneration != generation || worker == null || stopRequested) return@post
-            cooldownActive = false
-            // An armed tap may legitimately wait for the target window for longer than
-            // the three-second listening cooldown. Do not overwrite that execution state.
-            if (autoTapPending) return@post
-            val target = preferences.getTarget() ?: return@post
-            WakeRuntime.update(
-                phase = WakePhase.LISTENING,
-                message = getString(R.string.runtime_cooldown),
-                event = getString(R.string.runtime_cooldown_event),
-            )
-            updateOngoingNotification(WakePhase.LISTENING, target.label, wakeWord)
         }
     }
 
@@ -509,43 +495,19 @@ class WakeWordService : Service() {
         )
         updateOngoingNotification(WakePhase.EXECUTING, target.label, wakeWord)
         AutoTapEngine.arm(this, target.packageName, point) { outcome ->
-            handleAutoTapOutcome(sessionGeneration, target, wakeWord, outcome)
+            handleAutoTapOutcome(sessionGeneration, outcome)
         }
     }
 
-    private fun handleAutoTapOutcome(
-        sessionGeneration: Int,
-        target: TargetApp,
-        wakeWord: WakeWordOption,
-        outcome: AutoTapOutcome,
-    ) {
-        if (sessionGeneration != generation || worker == null || stopRequested) return
+    private fun handleAutoTapOutcome(sessionGeneration: Int, outcome: AutoTapOutcome) {
+        // The audio worker may already have released the microphone while this tap was
+        // pending. The worker can also still be finishing cleanup when an immediate
+        // validation error is reported. Whichever happens last owns the final transition.
+        if (sessionGeneration != generation || stopRequested || !autoTapPending) return
         autoTapPending = false
-        val phase = if (cooldownActive) WakePhase.EXECUTING else WakePhase.LISTENING
-        when (outcome) {
-            is AutoTapOutcome.Tapped -> {
-                WakeRuntime.update(
-                    phase = phase,
-                    message = getString(R.string.runtime_auto_tap_done),
-                    event = getString(R.string.runtime_auto_tap_done_event),
-                )
-                updateOngoingNotification(phase, target.label, wakeWord)
-            }
-
-            is AutoTapOutcome.Failed -> {
-                val reason = autoTapFailureMessage(outcome.reason)
-                WakeRuntime.update(
-                    phase = phase,
-                    message = getString(R.string.runtime_auto_tap_failed, reason),
-                    event = getString(R.string.runtime_auto_tap_failed_event),
-                )
-                updateOngoingNotification(phase, target.label, wakeWord)
-                sendAlertNotification(
-                    title = getString(R.string.notification_auto_tap_title),
-                    text = getString(R.string.notification_auto_tap_text, reason),
-                    launchIntent = null,
-                )
-            }
+        autoTapOutcome = outcome
+        if (worker == null) {
+            finishStoppedSession(outcome)
         }
     }
 
@@ -598,38 +560,85 @@ class WakeWordService : Service() {
         worker?.interrupt()
     }
 
-    private fun completeSession(sessionGeneration: Int, errorMessage: String?) {
-        if (sessionGeneration != generation) return
+    /**
+     * Publishes the final idle state once the microphone worker and any permitted tap are
+     * both finished. [outcome] is null for a plain stop or a launch without auto tap.
+     */
+    private fun finishStoppedSession(outcome: AutoTapOutcome? = null) {
         AutoTapEngine.cancelAll()
         autoTapPending = false
-        cooldownActive = false
+        autoTapOutcome = null
         worker = null
         activeRecorder = null
+        stopRequested = true
         try {
             stopForeground(STOP_FOREGROUND_REMOVE)
         } catch (exception: Throwable) {
             Log.w(TAG, "stopForeground failed", exception)
         }
+
+        val message: String
+        val event: String
+        when (outcome) {
+            is AutoTapOutcome.Tapped -> {
+                message = getString(R.string.runtime_auto_tap_done)
+                event = getString(R.string.runtime_auto_tap_done_event)
+            }
+
+            is AutoTapOutcome.Failed -> {
+                val reason = autoTapFailureMessage(outcome.reason)
+                message = getString(R.string.runtime_auto_tap_failed, reason)
+                event = getString(R.string.runtime_auto_tap_failed_event)
+                sendAlertNotification(
+                    title = getString(R.string.notification_auto_tap_title),
+                    text = getString(R.string.notification_auto_tap_text, reason),
+                    launchIntent = null,
+                )
+            }
+
+            null -> {
+                message = getString(R.string.runtime_stopped)
+                event = getString(R.string.runtime_stopped_event)
+            }
+        }
+        WakeRuntime.update(phase = WakePhase.IDLE, message = message, event = event)
+        stopSelf()
+    }
+
+    private fun completeSession(sessionGeneration: Int, errorMessage: String?) {
+        if (sessionGeneration != generation) return
+        worker = null
+        activeRecorder = null
         if (errorMessage != null) {
+            AutoTapEngine.cancelAll()
+            autoTapPending = false
+            autoTapOutcome = null
+            stopRequested = true
+            try {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            } catch (exception: Throwable) {
+                Log.w(TAG, "stopForeground failed", exception)
+            }
             WakeRuntime.update(
                 phase = WakePhase.ERROR,
                 message = errorMessage,
                 event = getString(R.string.runtime_error_interrupted_event),
             )
-        } else {
-            WakeRuntime.update(
-                phase = WakePhase.IDLE,
-                message = getString(R.string.runtime_stopped),
-                event = getString(R.string.runtime_stopped_event),
-            )
+            stopSelf()
+            return
         }
-        stopSelf()
+        // AudioRecord has already been released by the worker's finally block. Keep the
+        // foreground service alive only while a pending tap still needs its callback; the
+        // tap engine is left untouched until it reports its single outcome.
+        if (autoTapPending) return
+        finishStoppedSession(autoTapOutcome)
     }
 
     override fun onDestroy() {
+        val wasWaitingForTap = autoTapPending
         AutoTapEngine.cancelAll()
         autoTapPending = false
-        cooldownActive = false
+        autoTapOutcome = null
         val abandonedWorker = worker
         if (abandonedWorker != null) {
             // Normally the service is only destroyed after completeSession() has set
@@ -656,6 +665,18 @@ class WakeWordService : Service() {
                 message = getString(R.string.runtime_stopped),
                 event = getString(R.string.runtime_stopped_event),
             )
+        } else if (wasWaitingForTap) {
+            // External/system teardown while only the pending tap kept the service alive.
+            try {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            } catch (_: Throwable) {
+                // The window token is already being removed by the system.
+            }
+            WakeRuntime.update(
+                phase = WakePhase.IDLE,
+                message = getString(R.string.runtime_stopped),
+                event = getString(R.string.runtime_stopped_event),
+            )
         }
         super.onDestroy()
     }
@@ -675,7 +696,6 @@ class WakeWordService : Service() {
 
         private const val SAMPLE_RATE = 16_000
         private const val CHUNK_SAMPLES = 1_600
-        private const val COOLDOWN_MS = 3_000L
 
         fun start(context: Context) {
             val intent = Intent(context, WakeWordService::class.java).setAction(ACTION_START)

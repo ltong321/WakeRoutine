@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.wakeroutine.app.AutoTapTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-29T13:46:47" hostname="LAPTOP-AIQB12JQ" time="0.01">
+<testsuite name="com.wakeroutine.app.AutoTapTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-29T14:31:51" hostname="LAPTOP-AIQB12JQ" time="0.007">
   <properties/>
   <testcase name="tapPointMustBeInsideTheScreen" classname="com.wakeroutine.app.AutoTapTest" time="0.003"/>
-  <testcase name="emptyScreenMeasurementStillProducesInvalidPoint" classname="com.wakeroutine.app.AutoTapTest" time="0.006"/>
+  <testcase name="emptyScreenMeasurementStillProducesInvalidPoint" classname="com.wakeroutine.app.AutoTapTest" time="0.003"/>
   <testcase name="rawReticleCoordinateIsRoundedAndClamped" classname="com.wakeroutine.app.AutoTapTest" time="0.0"/>
   <testcase name="tapPointRequiresTheSameScreenSizeAndRotation" classname="com.wakeroutine.app.AutoTapTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>

@@ -1,18 +1,18 @@
-== WakeRoutine-v0.3.1-arm64-v8a-debug.apk ==
+﻿== WakeRoutine-v0.4.0-arm64-v8a-debug.apk ==
 assets/kws/keywords.txt | bytes=50 | stored=True | d òu b āo d òu b āo :1.0 #0.25 @doubao_doubao
 assets/kws/keywords_xiaoai_tongxue.txt | bytes=51 | stored=True | x iǎo ài t óng x ué :1.0 #0.25 @xiaoai_tongxue
 assets/kws/keywords_xiaobu_xiaobu.txt | bytes=50 | stored=True | x iǎo b ù x iǎo b ù :1.0 #0.25 @xiaobu_xiaobu
 assets/kws/keywords_xiaodu_xiaodu.txt | bytes=50 | stored=True | x iǎo d ù x iǎo d ù :1.0 #0.25 @xiaodu_xiaodu
 assets/kws/keywords_xiaoyi_xiaoyi.txt | bytes=50 | stored=True | x iǎo y ì x iǎo y ì :1.0 #0.25 @xiaoyi_xiaoyi
 
-== WakeRoutine-v0.3.1-armeabi-v7a-debug.apk ==
+== WakeRoutine-v0.4.0-armeabi-v7a-debug.apk ==
 assets/kws/keywords.txt | bytes=50 | stored=True | d òu b āo d òu b āo :1.0 #0.25 @doubao_doubao
 assets/kws/keywords_xiaoai_tongxue.txt | bytes=51 | stored=True | x iǎo ài t óng x ué :1.0 #0.25 @xiaoai_tongxue
 assets/kws/keywords_xiaobu_xiaobu.txt | bytes=50 | stored=True | x iǎo b ù x iǎo b ù :1.0 #0.25 @xiaobu_xiaobu
 assets/kws/keywords_xiaodu_xiaodu.txt | bytes=50 | stored=True | x iǎo d ù x iǎo d ù :1.0 #0.25 @xiaodu_xiaodu
 assets/kws/keywords_xiaoyi_xiaoyi.txt | bytes=50 | stored=True | x iǎo y ì x iǎo y ì :1.0 #0.25 @xiaoyi_xiaoyi
 
-== WakeRoutine-v0.3.1-universal-debug.apk ==
+== WakeRoutine-v0.4.0-universal-debug.apk ==
 assets/kws/keywords.txt | bytes=50 | stored=True | d òu b āo d òu b āo :1.0 #0.25 @doubao_doubao
 assets/kws/keywords_xiaoai_tongxue.txt | bytes=51 | stored=True | x iǎo ài t óng x ué :1.0 #0.25 @xiaoai_tongxue
 assets/kws/keywords_xiaobu_xiaobu.txt | bytes=50 | stored=True | x iǎo b ù x iǎo b ù :1.0 #0.25 @xiaobu_xiaobu

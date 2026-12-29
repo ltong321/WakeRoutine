@@ -1,33 +1,48 @@
-== WakeRoutine-v0.3.1-arm64-v8a-debug.apk ==
-A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.wakeroutine.app.TapAccessibilityService" (Raw: "com.wakeroutine.app.TapAccessibilityService")
-A: http://schemas.android.com/apk/res/android:permission(0x01010006)="android.permission.BIND_ACCESSIBILITY_SERVICE" (Raw: "android.permission.BIND_ACCESSIBILITY_SERVICE")
-A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.accessibilityservice.AccessibilityService" (Raw: "android.accessibilityservice.AccessibilityService")
-A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.accessibilityservice" (Raw: "android.accessibilityservice")
-A: http://schemas.android.com/apk/res/android:accessibilityEventTypes(0x01010380)=0x00000020
-A: http://schemas.android.com/apk/res/android:notificationTimeout(0x01010383)=100
-A: http://schemas.android.com/apk/res/android:accessibilityFlags(0x01010384)=0x00000001
-A: http://schemas.android.com/apk/res/android:canRetrieveWindowContent(0x01010385)=false
-A: http://schemas.android.com/apk/res/android:canPerformGestures(0x0101050d)=true
+﻿== WakeRoutine-v0.4.0-arm64-v8a-debug.apk ==
+A: android:name(0x01010003)="com.wakeroutine.app.TapAccessibilityService" (Raw: "com.wakeroutine.app.TapAccessibilityService")
+A: android:permission(0x01010006)="android.permission.BIND_ACCESSIBILITY_SERVICE" (Raw: "android.permission.BIND_ACCESSIBILITY_SERVICE")
+A: android:exported(0x01010010)=(type 0x12)0xffffffff
+E: intent-filter (line=70)
+E: action (line=71)
+A: android:name(0x01010003)="android.accessibilityservice.AccessibilityService" (Raw: "android.accessibilityservice.AccessibilityService")
+E: meta-data (line=74)
+A: android:name(0x01010003)="android.accessibilityservice" (Raw: "android.accessibilityservice")
+A: android:resource(0x01010025)=@0x7f120000
+A: android:accessibilityEventTypes(0x01010380)=(type 0x11)0x20
+A: android:notificationTimeout(0x01010383)=(type 0x10)0x64
+A: android:accessibilityFlags(0x01010384)=(type 0x11)0x1
+A: android:canRetrieveWindowContent(0x01010385)=(type 0x12)0x0
+A: android:canPerformGestures(0x0101050d)=(type 0x12)0xffffffff
 
-== WakeRoutine-v0.3.1-armeabi-v7a-debug.apk ==
-A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.wakeroutine.app.TapAccessibilityService" (Raw: "com.wakeroutine.app.TapAccessibilityService")
-A: http://schemas.android.com/apk/res/android:permission(0x01010006)="android.permission.BIND_ACCESSIBILITY_SERVICE" (Raw: "android.permission.BIND_ACCESSIBILITY_SERVICE")
-A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.accessibilityservice.AccessibilityService" (Raw: "android.accessibilityservice.AccessibilityService")
-A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.accessibilityservice" (Raw: "android.accessibilityservice")
-A: http://schemas.android.com/apk/res/android:accessibilityEventTypes(0x01010380)=0x00000020
-A: http://schemas.android.com/apk/res/android:notificationTimeout(0x01010383)=100
-A: http://schemas.android.com/apk/res/android:accessibilityFlags(0x01010384)=0x00000001
-A: http://schemas.android.com/apk/res/android:canRetrieveWindowContent(0x01010385)=false
-A: http://schemas.android.com/apk/res/android:canPerformGestures(0x0101050d)=true
+== WakeRoutine-v0.4.0-armeabi-v7a-debug.apk ==
+A: android:name(0x01010003)="com.wakeroutine.app.TapAccessibilityService" (Raw: "com.wakeroutine.app.TapAccessibilityService")
+A: android:permission(0x01010006)="android.permission.BIND_ACCESSIBILITY_SERVICE" (Raw: "android.permission.BIND_ACCESSIBILITY_SERVICE")
+A: android:exported(0x01010010)=(type 0x12)0xffffffff
+E: intent-filter (line=70)
+E: action (line=71)
+A: android:name(0x01010003)="android.accessibilityservice.AccessibilityService" (Raw: "android.accessibilityservice.AccessibilityService")
+E: meta-data (line=74)
+A: android:name(0x01010003)="android.accessibilityservice" (Raw: "android.accessibilityservice")
+A: android:resource(0x01010025)=@0x7f120000
+A: android:accessibilityEventTypes(0x01010380)=(type 0x11)0x20
+A: android:notificationTimeout(0x01010383)=(type 0x10)0x64
+A: android:accessibilityFlags(0x01010384)=(type 0x11)0x1
+A: android:canRetrieveWindowContent(0x01010385)=(type 0x12)0x0
+A: android:canPerformGestures(0x0101050d)=(type 0x12)0xffffffff
 
-== WakeRoutine-v0.3.1-universal-debug.apk ==
-A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.wakeroutine.app.TapAccessibilityService" (Raw: "com.wakeroutine.app.TapAccessibilityService")
-A: http://schemas.android.com/apk/res/android:permission(0x01010006)="android.permission.BIND_ACCESSIBILITY_SERVICE" (Raw: "android.permission.BIND_ACCESSIBILITY_SERVICE")
-A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.accessibilityservice.AccessibilityService" (Raw: "android.accessibilityservice.AccessibilityService")
-A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.accessibilityservice" (Raw: "android.accessibilityservice")
-A: http://schemas.android.com/apk/res/android:accessibilityEventTypes(0x01010380)=0x00000020
-A: http://schemas.android.com/apk/res/android:notificationTimeout(0x01010383)=100
-A: http://schemas.android.com/apk/res/android:accessibilityFlags(0x01010384)=0x00000001
-A: http://schemas.android.com/apk/res/android:canRetrieveWindowContent(0x01010385)=false
-A: http://schemas.android.com/apk/res/android:canPerformGestures(0x0101050d)=true
+== WakeRoutine-v0.4.0-universal-debug.apk ==
+A: android:name(0x01010003)="com.wakeroutine.app.TapAccessibilityService" (Raw: "com.wakeroutine.app.TapAccessibilityService")
+A: android:permission(0x01010006)="android.permission.BIND_ACCESSIBILITY_SERVICE" (Raw: "android.permission.BIND_ACCESSIBILITY_SERVICE")
+A: android:exported(0x01010010)=(type 0x12)0xffffffff
+E: intent-filter (line=70)
+E: action (line=71)
+A: android:name(0x01010003)="android.accessibilityservice.AccessibilityService" (Raw: "android.accessibilityservice.AccessibilityService")
+E: meta-data (line=74)
+A: android:name(0x01010003)="android.accessibilityservice" (Raw: "android.accessibilityservice")
+A: android:resource(0x01010025)=@0x7f120000
+A: android:accessibilityEventTypes(0x01010380)=(type 0x11)0x20
+A: android:notificationTimeout(0x01010383)=(type 0x10)0x64
+A: android:accessibilityFlags(0x01010384)=(type 0x11)0x1
+A: android:canRetrieveWindowContent(0x01010385)=(type 0x12)0x0
+A: android:canPerformGestures(0x0101050d)=(type 0x12)0xffffffff
 
