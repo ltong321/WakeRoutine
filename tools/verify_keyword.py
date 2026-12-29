@@ -52,6 +52,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--keywords-score", type=float, default=1.0)
     parser.add_argument("--keywords-threshold", type=float, default=0.25)
     parser.add_argument("--num-trailing-blanks", type=int, default=1)
+    parser.add_argument("--max-active-paths", type=int, default=4)
+    parser.add_argument(
+        "--encoder-chunk-size",
+        type=int,
+        choices=(8, 16),
+        default=16,
+        help="Internal encoder chunk size; this model ships both chunk-8 and chunk-16 files.",
+    )
     parser.add_argument("--num-threads", type=int, default=1)
     return parser.parse_args()
 
@@ -74,10 +82,11 @@ def read_wav_16k_mono(path: Path) -> tuple[np.ndarray, int]:
 def main() -> None:
     args = parse_args()
     model = args.model_dir
+    prefix = f"epoch-13-avg-2-chunk-{args.encoder_chunk_size}-left-64"
     names = {
-        "encoder": "encoder-epoch-13-avg-2-chunk-16-left-64.int8.onnx",
-        "decoder": "decoder-epoch-13-avg-2-chunk-16-left-64.onnx",
-        "joiner": "joiner-epoch-13-avg-2-chunk-16-left-64.int8.onnx",
+        "encoder": f"encoder-{prefix}.int8.onnx",
+        "decoder": f"decoder-{prefix}.onnx",
+        "joiner": f"joiner-{prefix}.int8.onnx",
         "tokens": "tokens.txt",
     }
     for label, filename in names.items():
@@ -102,7 +111,7 @@ def main() -> None:
         num_threads=args.num_threads,
         sample_rate=16000,
         feature_dim=80,
-        max_active_paths=4,
+        max_active_paths=args.max_active_paths,
         keywords_score=args.keywords_score,
         keywords_threshold=args.keywords_threshold,
         num_trailing_blanks=args.num_trailing_blanks,
@@ -150,6 +159,8 @@ def main() -> None:
         "duration_seconds": round(len(samples) / sample_rate, 3),
         "keywords_file": str(args.keywords_file),
         "num_threads": args.num_threads,
+        "encoder_chunk_size": args.encoder_chunk_size,
+        "max_active_paths": args.max_active_paths,
         "keywords_score": args.keywords_score,
         "keywords_threshold": args.keywords_threshold,
         "num_trailing_blanks": args.num_trailing_blanks,

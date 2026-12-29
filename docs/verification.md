@@ -1,39 +1,60 @@
 # WakeRoutine 验证记录
 
-验证日期：2026-12-26（Asia/Shanghai）。环境：Windows，JDK 17（Corretto 17.0.21.1），Gradle 8.9，Android Gradle Plugin 8.7.3，Kotlin 2.0.21。本记录对应 **v0.2.0（versionCode 2）**：在 v0.1.0 基础上加入 5 个可选内置唤醒词。
+验证日期：2026-12-29（Asia/Shanghai）。环境：Windows，JDK 17（Corretto 17.0.21.1），Gradle 8.9，Android Gradle Plugin 8.7.3，Kotlin 2.0.21。本记录对应 **v0.3.0（versionCode 3）**：在 v0.2.0 的五选一唤醒词基础上，加入可选的“选点后自动点击”。
 
 ## 结论
 
 | 项目 | 结果 | 说明 |
 | --- | --- | --- |
-| 干净 `assembleDebug` | **通过** | 三个按 ABI 拆分的 v0.2.0 debug APK，Gradle 输出见[构建与 lint 日志](evidence/gradle-build-lint.txt) |
-| `lintDebug` | **通过** | **0 errors，3 warnings**；逐条见[lint 文本报告](evidence/lint-results-debug.txt) |
-| 交付 APK 校验 | **3/3 通过** | SHA-256、包信息、权限、zip 对齐与 v2 签名；见[APK 校验输出](evidence/apk-verification.txt) |
-| APK 内的唤醒词资源 | **3/3 包均有 5 个** | 每个 APK 都含 5 个独立的 `assets/kws/keywords*.txt`（STORED）；见[关键词资源清单](evidence/apk-wake-word-assets.txt) |
-| 5 个关键词资源加载 | **5/5 已加载** | 桌面端 `KeywordSpotter` 分别接受五个资源；见[资源加载冒烟 JSON](evidence/wake-word-assets-smoke.json) |
-| 桌面端模型管线 | **通过（仅冒烟检查）** | 用官方中文测试音频运行同一 KWS 配置，检测到 2 个模型词，见[模型检查 JSON](evidence/official-model-check.json) |
-| 真机/模拟器端到端 | **未执行** | 未在 Android 设备上安装实跑；不把桌面结果当作手机端或准确率验证 |
+| 干净 `clean :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` | **通过** | 三个按 ABI 拆分的 v0.3.0 debug APK；`BUILD SUCCESSFUL in 1m 7s`，54 个 task executed；见[构建与 lint 日志](evidence/gradle-build-lint.txt) |
+| JVM 单元测试 | **4/4 通过** | `AutoTapTest` 0 failures、0 errors、0 skipped；见[测试 XML](evidence/autotap-unit-tests.xml) |
+| `lintDebug` | **通过** | **0 errors，3 warnings**；逐条见 [lint 文本报告](evidence/lint-results-debug.txt) |
+| 交付 APK 校验 | **3/3 通过** | SHA-256、包信息、权限、zip 对齐与 v2 签名；见 [APK 校验输出](evidence/apk-verification.txt) |
+| 自动点击 manifest / 无障碍配置打包 | **3/3 包均存在** | 三个包都含 `TapAccessibilityService`、`BIND_ACCESSIBILITY_SERVICE`、手势能力且 `canRetrieveWindowContent=false`；见[自动点击 manifest 证据](evidence/apk-autotap-manifest.txt) |
+| APK 内的唤醒词资源 | **3/3 包均有 5 个** | 每个 APK 都含 5 个独立的 `assets/kws/keywords*.txt`；见[关键词资源清单](evidence/apk-wake-word-assets.txt) |
+| 桌面端模型与关键词资源 | **沿用 v0.2.0 证据，本次未重跑** | v0.3.0 没有修改模型或五个关键词；见[资源加载冒烟 JSON](evidence/wake-word-assets-smoke.json)与[官方词表检查 JSON](evidence/official-model-check.json) |
+| 真机/模拟器端到端 | **未执行** | 未在 Android 设备上安装实跑；自动点击、选点覆盖层和无障碍手势都没有真机验证 |
 
-因此，这次交付的是**已编译、已做静态与打包校验、可侧载的原型**，而不是宣称已在每台手机上通过验收的成品。
+因此，这次交付的是**已编译、已做 JVM 单测、静态与打包校验、可侧载的原型**，而不是宣称自动点击已经在具体手机/豆包版本上可用的成品。
 
 ## 构建和静态检查
 
-对工程执行 `clean :app:assembleDebug :app:lintDebug`。最终日志：[`docs/evidence/gradle-build-lint.txt`](evidence/gradle-build-lint.txt)。输出为 `BUILD SUCCESSFUL in 1m 2s`（49 个 task executed）；Kotlin 仅有一条既有的 `scaledDensity` deprecation warning。日志中另有本机环境对 `C:\Users\acer\.android` 不可写的 analytics 提示，这是一个可忽略的构建环境提示，不参与本次构建的退出码。
+对工程执行上述一条 Gradle 命令（`--no-daemon --console=plain`）。最终日志：[`docs/evidence/gradle-build-lint.txt`](evidence/gradle-build-lint.txt)。输出为 `BUILD SUCCESSFUL in 1m 7s`（54 个 task executed）。
 
-最终 lint 只剩 3 条 warning，没有 error：
+- `clean`、资源处理、Kotlin/Java 编译、单测、APK 打包、lint 均成功。
+- Kotlin 只有一条既有的 `SignalDialView.kt:32:58` 关于 `scaledDensity` 已废弃的 warning。
+- 日志中另有本机环境对 `C:\Users\acer\.android` 不可写的 analytics 提示。这是本地环境提示，不影响本次构建退出码或产物。
+
+最终 lint 剩 3 条 warning，没有 error：
 
 1. **`OldTargetApi`** — `targetSdk 34` 不是构建时可用的最新版本。这是有意选定的目标版本；`compileSdk 35`，未声称已在 Android 15 的 target 行为下验证。
-2. **`ObsoleteSdkInt`** — `res/mipmap-anydpi-v26/` 的 `-v26` 限定符在 `minSdk 26` 下是多余的。曾按提示移到 `res/mipmap-anydpi/`，结果 AAPT 报 `resource mipmap/ic_launcher not found`；已保留可正常构建的 `mipmap-anydpi-v26/`。
-3. **`Overdraw`** — `res/layout/item_app_choice.xml` 的列表行使用 `?attr/selectableItemBackground`。这是用于点击反馈的背景，接受这一轻微过度绘制的提示。
+2. **`ObsoleteSdkInt`** — `res/mipmap-anydpi-v26/` 的 `-v26` 限定符在 `minSdk 26` 下是多余的。曾按提示移到 `res/mipmap-anydpi/`，AAPT 报 `resource mipmap/ic_launcher not found`；保留可正常构建的目录。
+3. **`Overdraw`** — `res/layout/item_app_choice.xml` 的列表行使用 `?attr/selectableItemBackground`，这是用于点击反馈的背景，接受这一轻微过度绘制的提示。
 
-没有因降低 `minSdk`、开启 `abortOnError=false` 或关闭 lint 检查来“消除”告警。
+没有用降低 `minSdk`、关闭 lint 或忽略错误的方式伪造通过。
 
-## 模型与关键词
+## JVM 单元测试
 
-模型：`sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20`。v0.2.0 共 5 个唤醒词，默认保持 `豆包豆包`。
+`android/app/src/test/java/com/wakeroutine/app/AutoTapTest.kt`，JUnit 4.13.2，共 4 个测试，在 `:app:testDebugUnitTest` 中通过：
 
-- 原始词条：[`keywords/keywords_raw.txt`](../keywords/keywords_raw.txt)，每行是短语、权重/阈值和唯一别名。
-- 编码后的资源位于 `android/app/src/main/assets/kws/`；`tools/generate_keywords.py` 从同一条 raw 行生成一个 asset：
+| 测试 | 覆盖点 |
+| --- | --- |
+| `tapPointMustBeInsideTheScreen` | 坐标 `(0,0)` 与 `(width-1,height-1)` 合法，越界与负数非法 |
+| `tapPointRequiresTheSameScreenSizeAndRotation` | 只有宽、高、旋转均一致才匹配 |
+| `rawReticleCoordinateIsRoundedAndClamped` | 准星原始坐标四舍五入并钳制在屏幕像素边界内 |
+| `emptyScreenMeasurementStillProducesInvalidPoint` | 宽高为 0 时不会得到合法点位 |
+
+这些是纯 JVM 的数值/匹配测试，不调用 Android 无障碍、悬浮窗或设备硬件，不能代替真机行为验证。
+
+## 自动点击配置与打包证据
+
+- Manifest 中三个 APK 都打包了 `com.wakeroutine.app.TapAccessibilityService`：`exported=true`，由签名级权限 `android.permission.BIND_ACCESSIBILITY_SERVICE` 保护，并带 `android.accessibilityservice.AccessibilityService` intent-filter 与 `android.accessibilityservice` meta-data。
+- `res/xml/accessibility_service_config.xml` 编译进三个包后的值：`accessibilityEventTypes=0x00000020`（`typeWindowStateChanged`）、`notificationTimeout=100`、`accessibilityFlags=0x00000001`、`canRetrieveWindowContent=false`、`canPerformGestures=true`。见 [`apk-autotap-manifest.txt`](evidence/apk-autotap-manifest.txt)。
+- manifest 中没有新增 `uses-permission`；因此普通权限表与 v0.2.0 相同（仍未声明 `INTERNET`、`QUERY_ALL_PACKAGES` 或开机广播）。`BIND_ACCESSIBILITY_SERVICE` 是保护无障碍服务的权限声明，不是普通运行时权限；是否启用由用户在系统“无障碍”设置中决定。
+
+## 模型与关键词（v0.2.0 沿用，本次未修改）
+
+模型：`sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20`。共 5 个固定内置唤醒词，默认 `豆包豆包`；v0.3.0 没有改动这些资源或识别参数。
 
 | 唤醒词 | 持久化 id | Android asset | 字节数 |
 | --- | --- | --- | ---: |
@@ -43,28 +64,10 @@
 | 小度小度 | `xiaodu_xiaodu` | `keywords_xiaodu_xiaodu.txt` | 50 |
 | 小布小布 | `xiaobu_xiaobu` | `keywords_xiaobu_xiaobu.txt` | 50 |
 
-- 生成方式：`sherpa_onnx.text2token(..., tokens_type="phone+ppinyin")`。实际生成内容（去掉行尾换行）为：
-
-```text
-d òu b āo d òu b āo :1.0 #0.25 @doubao_doubao
-x iǎo ài t óng x ué :1.0 #0.25 @xiaoai_tongxue
-x iǎo y ì x iǎo y ì :1.0 #0.25 @xiaoyi_xiaoyi
-x iǎo d ù x iǎo d ù :1.0 #0.25 @xiaodu_xiaodu
-x iǎo b ù x iǎo b ù :1.0 #0.25 @xiaobu_xiaobu
-```
-
-- 模型目录默认是 `.tools/model/sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20`；模型原始归档 SHA-256 曾在本机核对为 `68447f4feb4dee7ef99a4af5c674c73f47842f8e5e7ecea14cc709cf8823d069`。
-- 打包文件：encoder-int8（4,599,656 B）、decoder（759,829 B）、joiner-int8（86,629 B）、tokens（1,928 B）和上述 5 个 keywords asset。模型与 tokens/keywords 均来自随包官方模型目录；`en.phone` 只用于生成关键词，没有装入 APK。
+- 原始词条：[`keywords/keywords_raw.txt`](../keywords/keywords_raw.txt)；`tools/generate_keywords.py` 使用 `sherpa_onnx.text2token(..., tokens_type="phone+ppinyin")` 为每个别名生成独立 asset。编码后的 5 行见 [`docs/evidence/apk-wake-word-assets.txt`](evidence/apk-wake-word-assets.txt) 及 `android/app/src/main/assets/kws/`。
 - 模型配置由 `WakeWordService.buildKeywordSpotterConfig(keywordsAsset)` 构建：`keywordsFile` 为所选唤醒词对应的 asset，`keywordsScore=1.0`、`keywordsThreshold=0.25`、`numTrailingBlanks=1`、`maxActivePaths=4`；`createStream()` 不传关键词串，避免把其他词追加到默认列表。
-
-### 桌面检查的具体结果
-
-用 Python 3.12、numpy 2.5.5、Sherpa-ONNX 2.0.4 和官方 `test_wavs/zh_5.wav`（16 kHz，4.153 秒）跑 `tools/verify_keyword.py`，每轮 1,600 个采样、末尾补 0.66 秒静音、单线程。
-
-- **五个新资源加载冒烟**：依次把五个关键词 asset 传给桌面 `KeywordSpotter`，五次都成功构造并完成解码；用同一段 `zh_5.wav` 检查时均为 0 次命中（该音频不是这五个词的发音样本，不能据此判断识别率）。详见 [`docs/evidence/wake-word-assets-smoke.json`](evidence/wake-word-assets-smoke.json)。
-- **既有官方词表检查**：用官方 `test_wavs/keywords.txt` 时检测命中 2 次 —— `周望军` @ 1.5 s、`落实` @ 2.8 s；模型处理耗时 **0.073 秒**。证据见 [`docs/evidence/official-model-check.json`](evidence/official-model-check.json)。
-- 作用：确认随包模型文件能在 Sherpa-ONNX 运行时加载并产生结果，并确认五个新词条资源都能被同一个模型接受。
-- **不能证明**：这五个唤醒词各自的召回率/误唤醒率、手机麦克风增益和噪声环境下的表现、3 秒冷却与启动目标交互。
+- 打包文件：encoder-int8（4,599,656 B）、decoder（759,829 B）、joiner-int8（86,629 B）、tokens（1,928 B）和上述 5 个 keywords asset。本次重新检查三个 v0.3.0 APK，每包仍含全部 5 个关键词资源。
+- 2026-12-26 的桌面冒烟（v0.2.0 时）曾确认：五个资源都能被 Sherpa-ONNX 2.0.4 的同一个模型接受；官方 `test_wavs/zh_5.wav` 用官方词表命中 `周望军`、`落实` 两次，处理耗时 0.073 s。这两项本次没有重跑，不能当作 v0.3.0 自动点击或真机识别率证据。
 
 ## APK 交付校验
 
@@ -78,13 +81,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\verify-artifacts
 
 | APK | 字节数 | SHA-256 |
 | --- | ---: | --- |
-| `WakeRoutine-v0.2.0-arm64-v8a-debug.apk` | 48,855,414 | `a78f33698ef72f2d609df37dbf6b545b954509b746a9b513cdf850cbeb36cdbe` |
-| `WakeRoutine-v0.2.0-armeabi-v7a-debug.apk` | 37,607,346 | `ad7f4dc6a46940d19bd67b48d81dd31c5e1c60433b44dc9c9855d92e4d03f6d9` |
-| `WakeRoutine-v0.2.0-universal-debug.apk` | 159,728,388 | `87f49558c38998667f7ee91d46e6821ec4251645e7dbf191562890211448ac72` |
+| `WakeRoutine-v0.3.0-arm64-v8a-debug.apk` | 48,916,615 | `20658cb9ef82eafd96725543c5dad6d5bb277e0d1b6c2db0ef164b3cc680ae06` |
+| `WakeRoutine-v0.3.0-armeabi-v7a-debug.apk` | 37,668,547 | `bddcafd08c042e327f42d904dfdd321758ad556134faf11d07d6db2703b0ceb3` |
+| `WakeRoutine-v0.3.0-universal-debug.apk` | 159,789,589 | `d4eff69ea6d8bb673085ae1a323be9aef356b485909dd7d1ccce10fbfb0c3d2c` |
 
-三包均为 `com.wakeroutine.app.debug`、versionCode 2、versionName `0.2.0-debug`、minSdk 26、targetSdk 34、compileSdk 35。arm64-v8a 与 armeabi-v7a 包只含对应原生 ABI；universal 包含 `arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64`。
+三包均为 `com.wakeroutine.app.debug`、versionCode 3、versionName `0.3.0-debug`、minSdk 26、targetSdk 34、compileSdk 35。arm64-v8a 与 armeabi-v7a 包只含对应原生 ABI；universal 包含 `arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64`。
 
-三个 APK 的 `zipalign -c -P 16 4` 和 `apksigner verify --verbose` 均通过；签名方案为 v2，证书为 Android Debug（证书 SHA-256 `40763e7b01b113765f071f93c0a50c17135f1319b7e355fb55e36c16ec6911fe`），不是发布签名。
+三个 APK 的 `zipalign -c -P 16 4` 和 `apksigner verify --verbose` 均通过；签名方案为 v2，证书为 Android Debug（证书 SHA-256 `40763e7b01b113765f071f93c0a50c17135f1319b7e355fb55e36c16ec6911fe`），不是发布签名。`dist/SHA256SUMS.txt` 只列这三个 v0.3.0 APK，脚本逐个对照通过。
 
 权限复核：`RECORD_AUDIO`、`POST_NOTIFICATIONS`、`FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_MICROPHONE`、`WAKE_LOCK`、`SYSTEM_ALERT_WINDOW`，以及 AndroidX 自动附加的包内 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`；**未出现 `INTERNET`、`QUERY_ALL_PACKAGES` 或开机广播权限**。
 
@@ -92,21 +95,23 @@ APK 资源复核：三个 APK 各含 5 个 `assets/kws/keywords*.txt`，均为 S
 
 ## 已静态核对的行为与边界
 
-以下依据源码与配置审阅，不等于真机动态验证：
+以下依据源码、配置、编译和单元测试审阅，**不等于真机动态验证**：
 
-- 主界面“01 唤醒词”显示五个 Chip：豆包豆包、小爱同学、小艺小艺、小度小度、小布小布；默认和未知持久化 id 均回退到豆包豆包。选中项写入 `wake_word_id`。监听进行中点击其他项会提示先停止并回滚选中，不会重启或切换当前会话。
-- 开始监听时读取并捕获一个 `WakeWordOption`，worker 只加载它的 asset；加载中、监听中、命中和提醒通知的短语文案都使用这个选项。表盘、Hero 说明、麦克风说明也随选择更新。
-- 开始前申请 `RECORD_AUDIO` 与（Android 13+）`POST_NOTIFICATIONS`；缺少可选悬浮窗权限时，提示用户“去开启 / 仍然开始 / 取消”，不会偷偷忽略。
-- 命中后重置模型流、进入约 3 秒冷却并丢弃该时段音频；冷却结束后回到监听状态；目标缺失/启动异常会发通知。
-- 存在悬浮窗权限时尝试直接打开所选目标；没有时发高优先级可点击通知。Android 和厂商对后台启动与麦克风服务的限制仍可能改变最终行为。
-- 监听中不更换目标；无 `INTERNET` 声明，不写录音文件，不用网络下载模型；进程被杀后不承诺自动恢复。
+- v0.2.0 的五选一唤醒词与模型逻辑保持：一次监听只加载所选的 keywords asset，监听中不可切换，未知/缺失 id 回退到 `豆包豆包`；命中后约 3 秒冷却，目标缺失/启动异常有通知；未声明 `INTERNET`、不写录音。
+- 自动点击默认关闭。点位只能属于当前目标并带有屏幕 `width/height/rotation`；保存点位不会自动打开开关。更换/清除目标会清掉自动点击配置，清除点位也会关闭开关。屏幕尺寸/旋转不匹配时，`getAutoTapSettings()` 不把旧点位当有效配置，界面会关闭开关并提示重新选点。
+- 主界面新增自动点击卡，位于目标卡之后，包含开关、状态、选择/清除入口和隐私说明；监听中这些控件禁用。权限清单新增无障碍行，并且开启自动点击后若没有悬浮窗权限则没有“仍然开始”的选项。
+- “选择点击位置”经悬浮胶囊打开目标 App，再进入全屏准星；选择时会限制坐标到屏幕范围内，保存当前目标包名、坐标和屏幕签名。目标在过程中改变时拒绝保存；返回时取消本次选点。它只保存坐标，不读页面内容，也不存截图。
+- `AutoTapEngine` 每次唤醒最多发一次手势：目标窗口出现后等待 900 ms，并在派发前重查前台目标、点位/屏幕签名、亮屏且未锁屏；`dispatchGesture` 返回 false、系统取消、2 秒无回调、8 秒未见目标或目标离开前台分别报告失败，不重试。新唤醒或停止会话会取消旧的待处理点击。
+- `WakeWordService` 只有在开启自动点击、存在合法点位、且带悬浮窗权限的 `startActivity` 路径成功后才武装自动点击。成功后更新“已自动点击已保存的位置”；失败则给出具体原因并发送高优先级提醒，继续监听。没有悬浮窗时仍只发手动点击通知，不武装自动点击。
+- 无障碍配置 `canRetrieveWindowContent=false`；服务只按包名处理窗口状态变化，过滤已启用输入法包名，不调用节点/文字读取 API。系统是否允许开启、是否连接、手势是否落对位置，都未被本记录验证。
 
 ## 尚未验证和已知限制
 
-- **没有连接真机或模拟器**：未验证五个 Chip 的真机点选、麦克风采集、权限弹窗、常驻通知、3 秒冷却计时、切后台/锁屏、目标 app 启动或通知点击的真实表现。
-- **没有五个唤醒词的正样本录音**：未计算唤醒率、误唤醒率、远场/噪声下鲁棒性或混淆情况；桌面 `KeywordSpotter` 加载成功只说明资源格式与模型配置被接受，`zh_5.wav` 的 0 次命中不能当作误唤醒结论。
-- 没有验证各家 Android 厂商的省电、自启和后台启动策略；`SYSTEM_ALERT_WINDOW` 路线仍可能被系统或目标应用限制。
-- 应用目标选择只查询有 Launcher 入口的应用；默认优先显示名恰为“豆包”的 app，非该名称的应用可按用户选择使用。
-- 五个选项是固定内置短语，不是任意文本输入；新增更多词条需同时改 raw、生成 asset、`WakeWordCatalog` 和布局 Chip，并重新测试。
-- Debug 签名、`targetSdk 34` 与 `OldTargetApi` 告警属于本次原型交付的已知事项；正式发布需正式签名、更新目标 SDK 并补做设备测试。
-- 本机用 `.tools` 缓存 JDK、Android SDK 和 Python 依赖；它们没有打包进仓库。完整重建步骤见根目录 [README](../README.md)。
+- **没有连接真机或模拟器**：没有验证自动点击卡的交互、无障碍服务在系统设置中的启用/绑定、部分厂商的“受限设置”、悬浮窗选点胶囊和准星的拖动、手势派发及回调、目标 App 换前台/锁屏/旋转的时序、通知点击或 v0.3.0 在手机上的实际表现。
+- **没有在豆包真机版本上确认按钮坐标和界面行为**：自动点击只能校准一个固定屏幕位置一次；目标 App 改版、字号/布局/弹窗/分屏变化或换分辨率/旋转后都可能需要重新选点，也可能点到别处。本应用不会识别“通话”按钮文字、不会等待页面加载完成、不会滚动或重试。
+- 自动点击需要用户主动开启无障碍权限；该权限属于敏感能力，虽然本实现不读取页面内容、不存截图、不联网，仍应只在需要时开启并注意系统设置与厂商政策。
+- 没有实现快速连说唤醒词的专门优化或调参；此前在真机上快速说“豆包豆包”的召回问题不在 v0.3.0 的改动范围内，也未在本次桌面/单测中重新评估。
+- 没有验证各家 Android 厂商的省电、自启和后台启动策略；`SYSTEM_ALERT_WINDOW` 路径仍可能被系统或目标应用限制。
+- 五个唤醒词仍是固定内置短语，不是任意文本输入；唤醒率、误唤醒率、远场/噪声下表现以及目标 App 启动交互都没有真机数据。
+- Debug 签名、`targetSdk 34`、保留的 3 条 lint warning、`SignalDialView` 的既有废弃 API 警告都属于本次原型交付的已知事项；正式发布需正式签名、更新目标 SDK 并补做设备测试。
+- 本机用 `.tools` 缓存 JDK、Android SDK、Gradle 与 Python 依赖；它们没有打包进仓库。完整重建步骤见根目录 [README](../README.md)。

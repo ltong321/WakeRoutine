@@ -56,6 +56,11 @@ class WakeWordService : Service() {
     @Volatile
     private var forcedErrorMessage: String? = null
 
+    // Written and read on the main thread. While a calibrated tap is pending we keep the
+    // execution banner instead of replacing it with the normal cooldown banner.
+    private var autoTapPending = false
+    private var cooldownActive = false
+
     private var generation = 0
 
     override fun onCreate() {
@@ -79,6 +84,9 @@ class WakeWordService : Service() {
     private fun beginSession() {
         // A double tap or duplicated start command must never spawn a second AudioRecord.
         if (worker != null) return
+        AutoTapEngine.cancelAll()
+        autoTapPending = false
+        cooldownActive = false
 
         val wakeWord = preferences.getWakeWord()
         val startingNotification = buildOngoingNotification(
@@ -124,6 +132,8 @@ class WakeWordService : Service() {
      * always reach its finally block, even when no audio is arriving.
      */
     private fun requestStop() {
+        AutoTapEngine.cancelAll()
+        autoTapPending = false
         stopRequested = true
         stopAudioForWakeup()
         worker?.interrupt()
@@ -390,6 +400,7 @@ class WakeWordService : Service() {
                 message = getString(R.string.runtime_executing, target.label),
                 event = getString(R.string.runtime_hit_event, wakeWord.phrase),
             )
+            cooldownActive = true
             updateOngoingNotification(WakePhase.EXECUTING, target.label, wakeWord)
         }
     }
@@ -397,6 +408,10 @@ class WakeWordService : Service() {
     private fun postCooldownFinished(sessionGeneration: Int, wakeWord: WakeWordOption) {
         mainHandler.post {
             if (sessionGeneration != generation || worker == null || stopRequested) return@post
+            cooldownActive = false
+            // An armed tap may legitimately wait for the target window for longer than
+            // the three-second listening cooldown. Do not overwrite that execution state.
+            if (autoTapPending) return@post
             val target = preferences.getTarget() ?: return@post
             WakeRuntime.update(
                 phase = WakePhase.LISTENING,
@@ -447,6 +462,7 @@ class WakeWordService : Service() {
 
         try {
             startActivity(launchIntent)
+            armAutoTap(sessionGeneration, target, wakeWord)
         } catch (exception: Exception) {
             Log.e(TAG, "Background launch failed; sending an alert instead", exception)
             // A target can disappear between resolution and launch. That is a target
@@ -468,6 +484,84 @@ class WakeWordService : Service() {
             )
         }
     }
+
+    /**
+     * Arms at most one accessibility gesture for this wake event. It is only considered
+     * after the real background launch returned without throwing. The engine itself
+     * re-checks the foreground package, display signature, and keyguard state before
+     * dispatching; every failure is reported to the user instead of being silently retried.
+     */
+    private fun armAutoTap(
+        sessionGeneration: Int,
+        target: TargetApp,
+        wakeWord: WakeWordOption,
+    ) {
+        if (sessionGeneration != generation || worker == null || stopRequested) return
+        val settings = preferences.getAutoTapSettings()
+        if (!settings.enabled) return
+        val point = settings.point ?: return
+
+        autoTapPending = true
+        WakeRuntime.update(
+            phase = WakePhase.EXECUTING,
+            message = getString(R.string.runtime_auto_tap_pending, target.label),
+            event = getString(R.string.runtime_auto_tap_pending_event),
+        )
+        updateOngoingNotification(WakePhase.EXECUTING, target.label, wakeWord)
+        AutoTapEngine.arm(this, target.packageName, point) { outcome ->
+            handleAutoTapOutcome(sessionGeneration, target, wakeWord, outcome)
+        }
+    }
+
+    private fun handleAutoTapOutcome(
+        sessionGeneration: Int,
+        target: TargetApp,
+        wakeWord: WakeWordOption,
+        outcome: AutoTapOutcome,
+    ) {
+        if (sessionGeneration != generation || worker == null || stopRequested) return
+        autoTapPending = false
+        val phase = if (cooldownActive) WakePhase.EXECUTING else WakePhase.LISTENING
+        when (outcome) {
+            is AutoTapOutcome.Tapped -> {
+                WakeRuntime.update(
+                    phase = phase,
+                    message = getString(R.string.runtime_auto_tap_done),
+                    event = getString(R.string.runtime_auto_tap_done_event),
+                )
+                updateOngoingNotification(phase, target.label, wakeWord)
+            }
+
+            is AutoTapOutcome.Failed -> {
+                val reason = autoTapFailureMessage(outcome.reason)
+                WakeRuntime.update(
+                    phase = phase,
+                    message = getString(R.string.runtime_auto_tap_failed, reason),
+                    event = getString(R.string.runtime_auto_tap_failed_event),
+                )
+                updateOngoingNotification(phase, target.label, wakeWord)
+                sendAlertNotification(
+                    title = getString(R.string.notification_auto_tap_title),
+                    text = getString(R.string.notification_auto_tap_text, reason),
+                    launchIntent = null,
+                )
+            }
+        }
+    }
+
+    private fun autoTapFailureMessage(reason: AutoTapFailure): String = getString(
+        when (reason) {
+            AutoTapFailure.INVALID_POINT -> R.string.auto_tap_failure_invalid_point
+            AutoTapFailure.SERVICE_UNAVAILABLE -> R.string.auto_tap_failure_service_unavailable
+            AutoTapFailure.SCREEN_CHANGED -> R.string.auto_tap_failure_screen_changed
+            AutoTapFailure.DEVICE_LOCKED -> R.string.auto_tap_failure_device_locked
+            AutoTapFailure.APP_NOT_OPENED -> R.string.auto_tap_failure_app_not_opened
+            AutoTapFailure.APP_LEFT_FOREGROUND -> R.string.auto_tap_failure_app_left_foreground
+            AutoTapFailure.GESTURE_REJECTED -> R.string.auto_tap_failure_gesture_rejected
+            AutoTapFailure.GESTURE_CANCELLED -> R.string.auto_tap_failure_gesture_cancelled
+            AutoTapFailure.GESTURE_TIMEOUT -> R.string.auto_tap_failure_gesture_timeout
+        },
+    )
 
     private fun showExecutionFallback(
         sessionGeneration: Int,
@@ -506,6 +600,9 @@ class WakeWordService : Service() {
 
     private fun completeSession(sessionGeneration: Int, errorMessage: String?) {
         if (sessionGeneration != generation) return
+        AutoTapEngine.cancelAll()
+        autoTapPending = false
+        cooldownActive = false
         worker = null
         activeRecorder = null
         try {
@@ -530,6 +627,9 @@ class WakeWordService : Service() {
     }
 
     override fun onDestroy() {
+        AutoTapEngine.cancelAll()
+        autoTapPending = false
+        cooldownActive = false
         val abandonedWorker = worker
         if (abandonedWorker != null) {
             // Normally the service is only destroyed after completeSession() has set

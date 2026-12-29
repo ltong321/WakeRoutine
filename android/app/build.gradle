@@ -13,8 +13,8 @@ android {
         applicationId "com.wakeroutine.app"
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName "0.2.0"
+        versionCode 3
+        versionName "0.3.0"
     }
 
     buildFeatures {
@@ -82,4 +82,5 @@ dependencies {
     // Keep the engine local: a rebuild does not depend on a remote Maven
     // artifact for the native sherpa-onnx runtime.
     implementation files("libs/sherpa-onnx-2.0.4.aar")
+    testImplementation "junit:junit:4.13.2"
 }

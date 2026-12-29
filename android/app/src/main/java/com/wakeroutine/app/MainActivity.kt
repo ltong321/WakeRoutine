@@ -16,6 +16,7 @@ import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.NotificationManagerCompat
@@ -26,6 +27,7 @@ import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.snackbar.Snackbar
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -53,11 +55,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var micAction: TextView
     private lateinit var notificationAction: TextView
     private lateinit var overlayAction: TextView
+    private lateinit var accessibilityAction: TextView
+    private lateinit var autoTapSwitch: MaterialSwitch
+    private lateinit var autoTapStatus: TextView
+    private lateinit var pickPointAction: TextView
+    private lateinit var clearPointAction: TextView
     private lateinit var startButton: MaterialButton
     private lateinit var stopButton: MaterialButton
     private lateinit var versionText: TextView
 
     private var startAfterPermissions = false
+    private var updatingAutoTapSwitch = false
 
     private val timeFormat: SimpleDateFormat by lazy {
         SimpleDateFormat(getString(R.string.time_pattern), Locale.getDefault())
@@ -121,12 +129,21 @@ class MainActivity : AppCompatActivity() {
         overlayAction.setOnClickListener {
             if (!Settings.canDrawOverlays(this)) openOverlaySettings()
         }
+        accessibilityAction.setOnClickListener {
+            if (!TapAccessibilityService.isEnabled(this)) showAccessibilityRequiredDialog()
+        }
+        autoTapSwitch.setOnCheckedChangeListener { _, isChecked ->
+            onAutoTapSwitchChanged(isChecked)
+        }
+        pickPointAction.setOnClickListener { onPickPointClicked() }
+        clearPointAction.setOnClickListener { onClearPointClicked() }
         startButton.setOnClickListener { onStartClicked() }
         stopButton.setOnClickListener { stopListening() }
 
         updatePermissionUi()
         refreshWakeWordUi()
         refreshTargetCard()
+        refreshAutoTapUi()
     }
 
     override fun onStart() {
@@ -141,10 +158,19 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        val returnedWithoutPickerAction = PointPickerOverlay.isActive()
+        if (returnedWithoutPickerAction) PointPickerOverlay.cancelSilently()
+        val pickerFeedback = PointPickerOverlay.consumeFeedback()
         // The user may be returning from a permission page or from selecting the target.
         updatePermissionUi()
         refreshWakeWordUi()
         refreshTargetCard()
+        refreshAutoTapUi()
+        if (pickerFeedback != null) {
+            showSnackbar(pickerFeedback)
+        } else if (returnedWithoutPickerAction) {
+            showSnackbar(getString(R.string.auto_tap_picker_cancelled))
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -153,6 +179,7 @@ class MainActivity : AppCompatActivity() {
         updatePermissionUi()
         refreshWakeWordUi()
         refreshTargetCard()
+        refreshAutoTapUi()
     }
 
     private fun bindViews() {
@@ -184,6 +211,11 @@ class MainActivity : AppCompatActivity() {
         micAction = findViewById(R.id.micAction)
         notificationAction = findViewById(R.id.notificationAction)
         overlayAction = findViewById(R.id.overlayAction)
+        accessibilityAction = findViewById(R.id.accessibilityAction)
+        autoTapSwitch = findViewById(R.id.autoTapSwitch)
+        autoTapStatus = findViewById(R.id.autoTapStatus)
+        pickPointAction = findViewById(R.id.pickPointAction)
+        clearPointAction = findViewById(R.id.clearPointAction)
         startButton = findViewById(R.id.startButton)
         stopButton = findViewById(R.id.stopButton)
         versionText = findViewById(R.id.versionText)
@@ -252,6 +284,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (snapshot.phase == WakePhase.ERROR) refreshTargetCard()
+        refreshAutoTapUi()
     }
 
     private fun onStartClicked() {
@@ -273,6 +306,7 @@ class MainActivity : AppCompatActivity() {
             showSnackbar(getString(R.string.snackbar_target_unavailable))
             return
         }
+        if (!ensureAutoTapReady()) return
 
         val missingRuntimePermissions = requiredRuntimePermissions()
         if (missingRuntimePermissions.isNotEmpty()) {
@@ -292,8 +326,13 @@ class MainActivity : AppCompatActivity() {
             showPermissionBlockedDialog()
             return
         }
+        if (!ensureAutoTapReady()) return
         if (!Settings.canDrawOverlays(this)) {
-            showOverlayChoiceDialog()
+            if (preferences.getAutoTapSettings().enabled) {
+                showAutoTapOverlayRequiredDialog()
+            } else {
+                showOverlayChoiceDialog()
+            }
             return
         }
         launchWakeService()
@@ -371,6 +410,7 @@ class MainActivity : AppCompatActivity() {
                     ),
                 )
                 refreshTargetCard()
+                refreshAutoTapUi()
             }
             .setNegativeButton(R.string.dialog_cancel, null)
             .show()
@@ -434,6 +474,157 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------------------------------------------------------------------------------
+    // Optional auto tap: a calibrated tap after the target app reaches the foreground
+    // ---------------------------------------------------------------------------------
+
+    private fun onAutoTapSwitchChanged(isChecked: Boolean) {
+        if (updatingAutoTapSwitch) return
+        if (WakeRuntime.snapshot.phase.isActive || !startButton.isEnabled) {
+            setAutoTapSwitchSilently(false)
+            showSnackbar(getString(R.string.snackbar_stop_before_tap_change))
+            return
+        }
+        if (!isChecked) {
+            preferences.saveAutoTapEnabled(false)
+            refreshAutoTapUi()
+            return
+        }
+        val settings = preferences.getAutoTapSettings()
+        val point = settings.point
+        if (point == null) {
+            setAutoTapSwitchSilently(false)
+            showSnackbar(getString(R.string.snackbar_auto_tap_need_point))
+            return
+        }
+        if (!point.matches(ScreenMeasurements.current(this))) {
+            setAutoTapSwitchSilently(false)
+            preferences.saveAutoTapEnabled(false)
+            refreshAutoTapUi()
+            showSnackbar(getString(R.string.snackbar_auto_tap_screen_changed))
+            return
+        }
+        preferences.saveAutoTapEnabled(true)
+        refreshAutoTapUi()
+        if (!TapAccessibilityService.isEnabled(this)) showAccessibilityRequiredDialog()
+    }
+
+    private fun setAutoTapSwitchSilently(checked: Boolean) {
+        updatingAutoTapSwitch = true
+        autoTapSwitch.isChecked = checked
+        updatingAutoTapSwitch = false
+    }
+
+    private fun refreshAutoTapUi() {
+        val target = preferences.getTarget()
+        val screen = ScreenMeasurements.current(this)
+        var settings = preferences.getAutoTapSettings()
+        val storedPoint = settings.point
+        val wrongScreen = storedPoint != null && !storedPoint.matches(screen)
+        if (wrongScreen && settings.enabled) {
+            preferences.saveAutoTapEnabled(false)
+            settings = preferences.getAutoTapSettings()
+        }
+        val point = settings.point
+
+        setAutoTapSwitchSilently(settings.enabled)
+        autoTapStatus.text = when {
+            target == null -> getString(R.string.auto_tap_no_target)
+            point == null -> getString(R.string.auto_tap_point_missing)
+            wrongScreen -> getString(R.string.auto_tap_point_wrong_screen)
+            else -> getString(R.string.auto_tap_point_set, target.label, point.x, point.y)
+        }
+
+        val locked = WakeRuntime.snapshot.phase.isActive || !startButton.isEnabled
+        autoTapSwitch.isEnabled = target != null && point != null && !locked
+        pickPointAction.isEnabled = target != null && !locked
+        clearPointAction.isEnabled = point != null && !locked
+        pickPointAction.alpha = if (pickPointAction.isEnabled) 1f else 0.45f
+        clearPointAction.alpha = if (clearPointAction.isEnabled) 1f else 0.45f
+        clearPointAction.visibility = if (point == null) View.GONE else View.VISIBLE
+    }
+
+    private fun ensureAutoTapReady(): Boolean {
+        val settings = preferences.getAutoTapSettings()
+        if (!settings.enabled) return true
+        val point = settings.point
+        if (point == null) {
+            refreshAutoTapUi()
+            showSnackbar(getString(R.string.snackbar_auto_tap_need_point))
+            return false
+        }
+        if (!point.matches(ScreenMeasurements.current(this))) {
+            refreshAutoTapUi()
+            showSnackbar(getString(R.string.snackbar_auto_tap_screen_changed))
+            return false
+        }
+        if (!TapAccessibilityService.isEnabled(this)) {
+            showAccessibilityRequiredDialog()
+            return false
+        }
+        if (!AutoTapEngine.isConnected()) {
+            updatePermissionUi()
+            showSnackbar(getString(R.string.snackbar_auto_tap_not_connected))
+            return false
+        }
+        return true
+    }
+
+    private fun onPickPointClicked() {
+        if (WakeRuntime.snapshot.phase.isActive || !startButton.isEnabled) {
+            showSnackbar(getString(R.string.snackbar_stop_before_tap_change))
+            return
+        }
+        val target = preferences.getTarget()
+        if (target == null) {
+            showSnackbar(getString(R.string.snackbar_auto_tap_target_first))
+            return
+        }
+        val launchable = try {
+            resolveTargetIntent(this, target) != null
+        } catch (exception: Exception) {
+            Log.e(TAG, "Could not resolve the target for picking", exception)
+            false
+        }
+        if (!launchable) {
+            refreshTargetCard()
+            showSnackbar(getString(R.string.snackbar_target_unavailable))
+            return
+        }
+        if (!Settings.canDrawOverlays(this)) {
+            showAutoTapOverlayRequiredDialog()
+            return
+        }
+        if (!TapAccessibilityService.isEnabled(this)) {
+            showAccessibilityRequiredDialog()
+            return
+        }
+        if (!AutoTapEngine.isConnected()) {
+            updatePermissionUi()
+            showSnackbar(getString(R.string.snackbar_auto_tap_not_connected))
+            return
+        }
+        if (!PointPickerOverlay.start(this, target)) {
+            showSnackbar(getString(R.string.snackbar_auto_tap_picker_start_failed))
+            return
+        }
+        Toast.makeText(
+            applicationContext,
+            getString(R.string.auto_tap_picker_waiting, target.label),
+            Toast.LENGTH_LONG,
+        ).show()
+    }
+
+    private fun onClearPointClicked() {
+        if (WakeRuntime.snapshot.phase.isActive || !startButton.isEnabled) {
+            showSnackbar(getString(R.string.snackbar_stop_before_tap_change))
+            return
+        }
+        preferences.clearAutoTapPoint()
+        refreshAutoTapUi()
+        showSnackbar(getString(R.string.snackbar_auto_tap_point_cleared))
+    }
+
+    // ---------------------------------------------------------------------------------
     // Permissions and optional overlay access
     // ---------------------------------------------------------------------------------
 
@@ -472,6 +663,11 @@ class MainActivity : AppCompatActivity() {
         setPermissionState(
             action = overlayAction,
             granted = Settings.canDrawOverlays(this),
+            actionLabelRes = R.string.permission_action_enable,
+        )
+        setPermissionState(
+            action = accessibilityAction,
+            granted = TapAccessibilityService.isEnabled(this),
             actionLabelRes = R.string.permission_action_enable,
         )
     }
@@ -522,6 +718,37 @@ class MainActivity : AppCompatActivity() {
             .setNeutralButton(R.string.dialog_overlay_continue) { _, _ -> launchWakeService() }
             .setNegativeButton(R.string.dialog_cancel, null)
             .show()
+    }
+
+    private fun showAccessibilityRequiredDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.dialog_auto_tap_accessibility_title)
+            .setMessage(R.string.dialog_auto_tap_accessibility_message)
+            .setPositiveButton(R.string.dialog_auto_tap_accessibility_confirm) { _, _ ->
+                openAccessibilitySettings()
+            }
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .show()
+    }
+
+    private fun showAutoTapOverlayRequiredDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.dialog_auto_tap_overlay_title)
+            .setMessage(R.string.dialog_auto_tap_overlay_message)
+            .setPositiveButton(R.string.dialog_auto_tap_overlay_confirm) { _, _ ->
+                openOverlaySettings()
+            }
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .show()
+    }
+
+    private fun openAccessibilitySettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        } catch (exception: Exception) {
+            Log.e(TAG, "Could not open accessibility settings", exception)
+            openAppSettings()
+        }
     }
 
     private fun openOverlaySettings() {

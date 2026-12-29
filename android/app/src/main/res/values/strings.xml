@@ -48,7 +48,7 @@
     <string name="permission_notification_title">通知</string>
     <string name="permission_notification_detail">持续显示监听状态，也可以随时一键停止。</string>
     <string name="permission_overlay_title">显示在其他应用上层</string>
-    <string name="permission_overlay_detail">用于从后台打开目标 App；未开启时改为发送提醒通知。</string>
+    <string name="permission_overlay_detail">用于从后台打开目标 App，以及在目标 App 内悬浮取点；未开启时改为发送提醒通知。</string>
     <string name="permission_granted">已允许</string>
     <string name="permission_action_allow">去允许</string>
     <string name="permission_action_enable">去开启</string>
@@ -104,7 +104,7 @@
     <string name="notification_channel_listening">持续监听</string>
     <string name="notification_channel_listening_description">显示离线唤醒服务的运行状态和停止按钮。</string>
     <string name="notification_channel_alerts">唤醒提醒</string>
-    <string name="notification_channel_alerts_description">悬浮窗不可用或启动失败时，提示点击打开目标应用。</string>
+    <string name="notification_channel_alerts_description">悬浮窗不可用、打开应用失败或自动点击未完成时，提示点击查看。</string>
     <string name="notification_title_starting">正在准备离线监听</string>
     <string name="notification_text_starting">载入唤醒模型…</string>
     <string name="notification_title_listening">正在监听「%1$s」</string>
@@ -116,4 +116,69 @@
     <string name="notification_alert_text">点此打开 %1$s</string>
     <string name="notification_alert_retry_title">目标应用已不可用</string>
     <string name="notification_alert_retry_text">点此回到 WakeRoutine 重新选择</string>
+
+    <string name="accessibility_service_label">WakeRoutine 自动点击</string>
+    <string name="accessibility_service_description">只在你开启自动点击后使用：确认目标 App 已在屏幕前台，并在已保存的屏幕位置执行一次点击。不会读取页面内容或屏幕文字。</string>
+
+    <string name="auto_tap_eyebrow">AUTO TAP / 自动点击</string>
+    <string name="auto_tap_title">打开后，自动点一下</string>
+    <string name="auto_tap_description">先在目标 App 里选好要按的位置；每次打开后仅在该位置轻点一次。滑动或点其他按钮时不会生效。</string>
+    <string name="auto_tap_switch_description">打开后自动点击</string>
+    <string name="auto_tap_no_target">先选择目标应用，再选择点击位置。</string>
+    <string name="auto_tap_point_missing">尚未选择点击位置</string>
+    <string name="auto_tap_point_set">%1$s · 屏幕位置 (%2$d, %3$d)</string>
+    <string name="auto_tap_point_wrong_screen">已保存的位置与当前屏幕尺寸或方向不一致，请重新选点。</string>
+    <string name="auto_tap_action_pick">选择点击位置</string>
+    <string name="auto_tap_action_clear">清除位置</string>
+    <string name="auto_tap_note">只记录一个屏幕坐标，不读取页面内容；点击前会再次确认目标 App 仍在屏幕前台。</string>
+
+    <string name="permission_accessibility_title">无障碍服务</string>
+    <string name="permission_accessibility_detail">只在自动点击开启时，确认目标 App 在前台并执行已校准的一次点击。</string>
+
+    <string name="snackbar_stop_before_tap_change">请先停止监听，再修改自动点击设置。</string>
+    <string name="snackbar_auto_tap_target_first">先选择目标应用，再选择点击位置。</string>
+    <string name="snackbar_auto_tap_need_point">请先选择点击位置，再开启自动点击。</string>
+    <string name="snackbar_auto_tap_not_connected">无障碍服务尚未连接，请回到系统设置重新开关一次。</string>
+    <string name="snackbar_auto_tap_picker_start_failed">无法开始选点；请先允许悬浮窗，再确认目标应用可用。</string>
+    <string name="snackbar_auto_tap_point_cleared">已清除点击位置，自动点击已关闭。</string>
+    <string name="snackbar_auto_tap_screen_changed">屏幕尺寸或方向已变化，请先重新选择点击位置。</string>
+
+    <string name="dialog_auto_tap_accessibility_title">需要开启无障碍服务</string>
+    <string name="dialog_auto_tap_accessibility_message">自动点击需要在系统设置中开启 WakeRoutine 的无障碍服务。\n\n它只监听窗口切换并执行你校准的一次点击，不读取屏幕文字或页面内容。\n\n如果开关是灰色，请回到应用信息，点右上角菜单并选择「允许受限设置」。</string>
+    <string name="dialog_auto_tap_accessibility_confirm">去开启</string>
+    <string name="dialog_auto_tap_overlay_title">选点需要悬浮窗权限</string>
+    <string name="dialog_auto_tap_overlay_message">「显示在其他应用上层」用于在目标 App 上显示选点准星，并在你确认后只记住一个屏幕坐标。\n\n开启权限后，请回到这里再次点击「选择点击位置」。</string>
+    <string name="dialog_auto_tap_overlay_confirm">去开启</string>
+
+    <string name="auto_tap_picker_instruction">拖动屏幕上的准星，对准 %1$s 里要点击的按钮，再点「记住这里」。</string>
+    <string name="auto_tap_picker_coordinates">屏幕坐标  X %1$d  ·  Y %2$d</string>
+    <string name="auto_tap_picker_confirm">记住这里</string>
+    <string name="auto_tap_picker_cancel">取消</string>
+    <string name="auto_tap_picker_bubble">选点</string>
+    <string name="auto_tap_picker_bubble_close">关闭</string>
+    <string name="auto_tap_picker_bubble_description">打开选点准星；可以拖动这个按钮</string>
+    <string name="auto_tap_picker_waiting">已打开 %1$s。到要点击的按钮处，点悬浮按钮上的「选点」。</string>
+    <string name="auto_tap_picker_saved">已记住屏幕坐标（%1$d，%2$d）。</string>
+    <string name="auto_tap_picker_cancelled">已取消选点。</string>
+    <string name="auto_tap_picker_target_changed">目标应用已改变，本次选点未保存。</string>
+    <string name="auto_tap_picker_title">对准要点击的位置</string>
+
+    <string name="runtime_auto_tap_pending">已打开 %1$s，等待目标界面出现后点一下。</string>
+    <string name="runtime_auto_tap_pending_event">等待自动点击</string>
+    <string name="runtime_auto_tap_done">已自动点击已保存的位置。</string>
+    <string name="runtime_auto_tap_done_event">自动点击完成</string>
+    <string name="runtime_auto_tap_failed">自动点击未完成：%1$s</string>
+    <string name="runtime_auto_tap_failed_event">自动点击未完成</string>
+    <string name="auto_tap_failure_invalid_point">保存的点击位置无效，请在 App 内重新选点。</string>
+    <string name="auto_tap_failure_service_unavailable">无障碍服务未连接，请检查无障碍设置后重新开始监听。</string>
+    <string name="auto_tap_failure_screen_changed">屏幕尺寸或方向已变化，请在 App 内重新选点。</string>
+    <string name="auto_tap_failure_device_locked">屏幕已锁定或熄灭，未执行点击。</string>
+    <string name="auto_tap_failure_app_not_opened">没有等到目标界面，未执行点击。</string>
+    <string name="auto_tap_failure_app_left_foreground">目标应用已离开前台，未执行点击。</string>
+    <string name="auto_tap_failure_gesture_rejected">系统未接受点击手势；若开启了透明度或动画限制，请检查后重试。</string>
+    <string name="auto_tap_failure_gesture_cancelled">系统取消了点击手势。</string>
+    <string name="auto_tap_failure_gesture_timeout">点击手势等待超时。</string>
+
+    <string name="notification_auto_tap_title">自动点击未完成</string>
+    <string name="notification_auto_tap_text">%1$s · 点此回到 WakeRoutine 检查</string>
 </resources>
