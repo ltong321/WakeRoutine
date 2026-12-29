@@ -176,7 +176,7 @@
     <string name="auto_tap_failure_app_not_opened">没有等到目标界面，未执行点击。</string>
     <string name="auto_tap_failure_app_left_foreground">目标应用已离开前台，未执行点击。</string>
     <string name="auto_tap_failure_gesture_rejected">系统未接受点击手势；若开启了透明度或动画限制，请检查后重试。</string>
-    <string name="auto_tap_failure_gesture_cancelled">系统取消了点击手势。</string>
+    <string name="auto_tap_failure_gesture_cancelled">系统取消了点击手势。请确认点击瞬间没有触摸屏幕、没有其他无障碍手势同时触发，然后再试；若仍出现，请反馈机型和 Android 版本。</string>
     <string name="auto_tap_failure_gesture_timeout">点击手势等待超时。</string>
 
     <string name="notification_auto_tap_title">自动点击未完成</string>

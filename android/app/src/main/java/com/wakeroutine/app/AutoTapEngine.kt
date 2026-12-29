@@ -11,6 +11,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
+import android.view.ViewConfiguration
 
 enum class AutoTapFailure {
     INVALID_POINT,
@@ -39,7 +40,6 @@ object AutoTapEngine {
     private const val TAG = "AutoTapEngine"
     private const val SETTLE_MS = 900L
     private const val MAX_WAIT_MS = 8_000L
-    private const val GESTURE_DURATION_MS = 64L
     private const val GESTURE_TIMEOUT_MS = 2_000L
 
     private data class PendingTap(
@@ -196,7 +196,16 @@ object AutoTapEngine {
             moveTo(request.point.x.toFloat(), request.point.y.toFloat())
         }
         val gesture = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(path, 0L, GESTURE_DURATION_MS))
+            // Match the platform's tap timeout (100 ms on current Android) as the CTS
+            // accessibility gesture helpers do. The old 64 ms stroke was cancelled on
+            // at least one real device before the tap completed.
+            .addStroke(
+                GestureDescription.StrokeDescription(
+                    path,
+                    0L,
+                    ViewConfiguration.getTapTimeout().toLong(),
+                ),
+            )
             .build()
         val callback = object : AccessibilityService.GestureResultCallback() {
             override fun onCompleted(gestureDescription: GestureDescription?) {
